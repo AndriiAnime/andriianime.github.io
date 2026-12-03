@@ -9,9 +9,9 @@
   <link rel="icon" href="./media/owner.jpg" type="image/jpeg">
   <link rel="stylesheet" href="./golden.css?v=golden-2">
   <link rel="stylesheet" href="./gifts.css">
-  <link rel="stylesheet" href="./player.css?v=golden-2">
+  <link rel="stylesheet" href="./player.css?v=native-1">
   <script defer src="./fansite.js?v=golden-2"></script>
-  <script defer src="./player.js?v=golden-3"></script>
+  <script defer src="./player.js?v=native-1"></script>
 </head>
 <body data-screen="home" id="top">
   <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -121,16 +121,19 @@
             </div>
           </div>
           <div class="wa-screen">
-            <a class="wa-fallback" href="https://www.youtube.com/watch?v=xI4wSASqe9Q" target="_blank" rel="noopener noreferrer">
-              <span class="wa-screen-play" aria-hidden="true">▶</span>
-              Дивитися на YouTube ↗
-            </a>
+            <img class="wa-visual" src="./media/wishamp-still.jpg"
+              data-loop-src="./media/wishamp-loop.gif"
+              alt="Аніме-колаж із рожевими сердечками">
           </div>
           <div class="wa-foot">
-            <button class="wa-enable" type="button" hidden>▶ Відтворити зі звуком</button>
             <span class="wa-grille" aria-hidden="true"></span>
-            <a class="wa-watch" href="https://www.youtube.com/watch?v=xI4wSASqe9Q" target="_blank" rel="noopener noreferrer" aria-label="Відкрити відео на YouTube у новій вкладці" hidden>YouTube ↗</a>
+            <span id="wa-track" lang="en">₊° close2u // p2 ⊹♡</span>
+            <span class="wa-repeat" aria-label="Повтор увімкнено" role="img">↻</span>
           </div>
+          <audio id="wishamp-audio" controls loop autoplay preload="auto"
+            src="./media/wishamp-track.m4a" aria-labelledby="wishamp-title wa-track">
+            <a href="./media/wishamp-track.m4a">Послухати трек</a>
+          </audio>
         </div>
       </aside>
       <section class="dance pane" id="dancefloor" aria-labelledby="dance-title" tabindex="-1">
