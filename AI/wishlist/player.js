@@ -1,102 +1,190 @@
 (() => {
-  const player = document.getElementById('wishamp');
-  if (!player) return;
-  const audio = player.querySelector('audio');
-  const play = player.querySelector('.wa-play');
-  const mute = player.querySelector('.wa-mute');
-  const volume = player.querySelector('.wa-volume');
-  const seek = player.querySelector('.wa-seek');
-  const clock = player.querySelector('.wa-timer');
-  const status = player.querySelector('.wa-status');
-  let stopped = true;
+  const rack = document.getElementById('wishamp');
+  if (!rack) return;
 
-  function time(seconds) {
-    const whole = Math.floor(seconds || 0);
-    return Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0');
+  const screen = rack.querySelector('.wa-screen');
+  const fallback = rack.querySelector('.wa-fallback');
+  const enable = rack.querySelector('.wa-enable');
+  const watch = rack.querySelector('.wa-watch');
+  const status = rack.querySelector('.wa-status');
+  const time = rack.querySelector('[data-time]');
+  const videoId = new URL(watch.href).searchParams.get('v');
+  let frame;
+  let player;
+  let ready = false;
+  let embedFailed = false;
+  let apiUnavailable = false;
+  let attempted = false;
+  let hasPlayed = false;
+  let inView = false;
+  let clock;
+  let startCheck;
+  let handshake;
+
+  function isOpen() {
+    return !document.hidden && rack.getClientRects().length > 0 &&
+      getComputedStyle(rack).visibility === 'visible';
   }
 
-  function position() {
-    const duration = audio.duration;
-    const available = Number.isFinite(duration) && duration > 0;
-    seek.disabled = !available;
-    if (available) {
-      seek.max = String(duration);
-      seek.value = String(audio.currentTime);
+  function showStatus(message) {
+    if (status.textContent !== message) status.textContent = message;
+  }
+
+  function updateClock() {
+    const seconds = Math.floor(player.getCurrentTime() || 0);
+    time.textContent = [Math.floor(seconds / 60), seconds % 60]
+      .map(part => String(part).padStart(2, '0')).join(':');
+  }
+
+  function showEnable() {
+    if (!ready || hasPlayed) return;
+    enable.hidden = false;
+    showStatus('Готово');
+  }
+
+  function requestPlay() {
+    attempted = true;
+    player.unMute();
+    if (player.getVolume() === 0) player.setVolume(50);
+    player.playVideo();
+    clearTimeout(startCheck);
+    startCheck = setTimeout(showEnable, 2400);
+  }
+
+  function syncVisibility() {
+    if (!isOpen()) {
+      if (ready) {
+        const state = player.getPlayerState();
+        if (state === 1 || state === 3) player.pauseVideo();
+      } else if (frame) {
+        // Native controls can start playback before the API handshake.
+        clearFrame();
+      }
+      return;
     }
-    clock.textContent = time(audio.currentTime);
-    seek.setAttribute('aria-valuetext', available ? time(audio.currentTime) + ' / ' + time(duration) : '0:00');
+    if (!frame && !embedFailed) mountFrame();
+    if (ready && inView && !attempted) requestPlay();
   }
 
-  function playback(message, playing = false) {
-    const active = !audio.paused && !audio.ended && !audio.error;
-    player.toggleAttribute('data-active', active);
-    player.toggleAttribute('data-playing', playing && active);
-    const label = active ? 'Пауза' : 'Відтворити Afterglow';
-    play.title = label;
-    play.setAttribute('aria-label', label);
-    status.textContent = message;
-  }
-
-  function gain() {
-    const silent = audio.muted || audio.volume === 0;
-    player.toggleAttribute('data-silent', silent);
-    mute.setAttribute('aria-pressed', String(silent));
-    const label = silent ? 'Увімкнути звук' : 'Вимкнути звук';
-    mute.title = label;
-    mute.setAttribute('aria-label', label);
-    volume.value = String(Math.round(audio.volume * 100));
-    volume.setAttribute('aria-valuetext', volume.value + '%');
-  }
-
-  try { audio.volume = 0.5; } catch { /* Some mobile browsers use hardware volume. */ }
-  volume.hidden = audio.volume !== 0.5;
-  gain();
-
-  play.addEventListener('click', async () => {
-    if (!audio.paused && !audio.error) { audio.pause(); return; }
-    if (audio.error) audio.load();
-    player.removeAttribute('data-error');
-    stopped = false;
-    playback('Завантаження…');
-    try { await audio.play(); }
-    catch (error) {
-      if (error.name === 'AbortError') return;
-      player.setAttribute('data-error', '');
-      playback('Не вдалося відтворити. Спробуй ще раз.');
+  function onStateChange({ data }) {
+    if (!player) return;
+    clearInterval(clock);
+    if (data === 1) {
+      attempted = true;
+      if (!isOpen()) {
+        player.pauseVideo();
+        return;
+      }
+      clearTimeout(startCheck);
+      hasPlayed = true;
+      rack.setAttribute('data-playing', '');
+      if (document.activeElement === enable) player.getIframe().focus();
+      enable.hidden = true;
+      showStatus('Відтворення');
+      updateClock();
+      clock = setInterval(updateClock, 1000);
+    } else {
+      rack.removeAttribute('data-playing');
+      if (data === 2 || data === 0) {
+        updateClock();
+        showStatus(data === 2 ? 'Пауза' : 'Завершено');
+      } else if (data === 3) {
+        showStatus('Буферизація');
+      }
     }
+  }
+
+  function clearFrame() {
+    const previous = player;
+    ready = false;
+    player = null;
+    frame = null;
+    clearTimeout(handshake);
+    clearTimeout(startCheck);
+    clearInterval(clock);
+    rack.removeAttribute('data-playing');
+    previous?.destroy();
+    screen.replaceChildren(fallback);
+    watch.hidden = true;
+    enable.hidden = true;
+  }
+
+  function keepNative() {
+    apiUnavailable = true;
+    if (frame && !ready) showStatus('Керування у відео');
+  }
+
+  function connect() {
+    if (!frame || player || !window.YT?.Player) return;
+    clearTimeout(handshake);
+    handshake = setTimeout(keepNative, 14000);
+    player = new YT.Player(frame, {
+      events: {
+        onReady({ target }) {
+          if (target !== player) return;
+          ready = true;
+          clearTimeout(handshake);
+          showStatus('Готово');
+          syncVisibility();
+        },
+        onStateChange,
+        onAutoplayBlocked: showEnable,
+        onError({ target }) {
+          if (target !== player) return;
+          embedFailed = true;
+          clearFrame();
+          showStatus('Перегляд на YouTube');
+        }
+      }
+    });
+  }
+
+  function mountFrame() {
+    const embed = new URL('https://www.youtube.com/embed/' + videoId);
+    embed.searchParams.set('enablejsapi', '1');
+    embed.searchParams.set('playsinline', '1');
+    embed.searchParams.set('loop', '1');
+    embed.searchParams.set('playlist', videoId);
+    if (/^https?:$/.test(location.protocol)) embed.searchParams.set('origin', location.origin);
+    frame = document.createElement('iframe');
+    frame.title = 'Відеоплеєр YouTube';
+    frame.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+    frame.allowFullscreen = true;
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    frame.src = embed.href;
+    screen.replaceChildren(frame);
+    watch.hidden = false;
+    showStatus(apiUnavailable ? 'Керування у відео' : 'Завантаження');
+    connect();
+  }
+
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting && entry.intersectionRatio >= 0.5;
+      syncVisibility();
+    }, { threshold: [0, 0.5] }).observe(screen);
+  }
+  new MutationObserver(syncVisibility).observe(rack, {
+    attributes: true, attributeFilter: ['hidden', 'style', 'class']
   });
-  player.querySelector('.wa-stop').addEventListener('click', () => {
-    stopped = true;
-    audio.pause();
-    if (Number.isFinite(audio.duration)) audio.currentTime = 0;
-    position();
-    if (!audio.error) playback('Готово');
+  document.addEventListener('visibilitychange', syncVisibility);
+  window.addEventListener('pagehide', () => {
+    if (ready) player.pauseVideo();
+    else if (frame) clearFrame();
   });
-  seek.addEventListener('input', () => {
-    if (!seek.disabled) { audio.currentTime = Number(seek.value); position(); }
-  });
-  mute.addEventListener('click', () => {
-    if (!audio.volume && !volume.hidden) audio.volume = 0.5;
-    audio.muted = !player.hasAttribute('data-silent');
-    gain();
-  });
-  volume.addEventListener('input', () => {
-    audio.volume = Number(volume.value) / 100;
-    audio.muted = false;
-    gain();
-  });
-  audio.addEventListener('play', () => playback('Завантаження…'));
-  audio.addEventListener('waiting', () => { if (!audio.paused) playback('Завантаження…'); });
-  audio.addEventListener('playing', () => playback('Відтворення', true));
-  audio.addEventListener('pause', () => {
-    if (!audio.error) playback(stopped ? 'Готово' : 'Пауза');
-  });
-  audio.addEventListener('error', () => {
-    player.setAttribute('data-error', '');
-    playback('Не вдалося відтворити. Спробуй ще раз.');
-  });
-  audio.addEventListener('volumechange', gain);
-  for (const event of ['durationchange', 'timeupdate', 'seeked', 'loadedmetadata']) {
-    audio.addEventListener(event, position);
+  window.addEventListener('pageshow', syncVisibility);
+  enable.addEventListener('click', () => { if (ready && isOpen()) requestPlay(); });
+
+  syncVisibility();
+  if (!window.YT?.Player) {
+    const previousReady = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { previousReady?.(); connect(); };
+    const script = document.createElement('script');
+    script.src = 'https://www.youtube.com/iframe_api';
+    script.async = true;
+    script.referrerPolicy = 'strict-origin-when-cross-origin';
+    script.addEventListener('error', keepNative, { once: true });
+    handshake = setTimeout(keepNative, 14000);
+    document.head.append(script);
   }
 })();

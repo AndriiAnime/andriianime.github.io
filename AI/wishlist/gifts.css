@@ -1,0 +1,124 @@
+/* Gift catalogue, owner sign-in, and the shared action dialog. */
+:is(#login, #list, #modal) {
+  --gift-ink: #191818;
+  --gift-paper: #fff9db;
+  --gift-accent: #ffdc30;
+  --gift-hit: #39c9bb;
+  color: var(--gift-ink);
+  font-family: Tahoma, "Arial", sans-serif;
+}
+:is(#login, #list) {
+  min-width: 0;
+  padding: clamp(14px, 2.5vw, 26px);
+  border: 2px solid var(--gift-ink);
+  background: radial-gradient(#c7ad643d .7px, transparent .9px) 0 0 / 4px 4px, var(--gift-paper);
+  box-shadow: 3px 3px var(--gift-ink);
+}
+:is(#login, #list) .section-head {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  flex-wrap: wrap; gap: 13px; margin: 0 0 18px;
+}
+:is(#login, #list) .section-head > div { min-width: 0; flex: 1 1 15rem; }
+:is(#login, #list) .eyebrow {
+  display: table; margin: 0 0 8px; padding: 3px 7px 4px;
+  background: var(--gift-ink); color: #fff1a9;
+  font: 700 .68rem/1.1 "Courier New", monospace; letter-spacing: .055em; text-transform: uppercase;
+}
+:is(#login, #list) .section-title {
+  margin: 0; font-size: clamp(1.7rem, 3.2vw, 2.45rem);
+  font-weight: 900; letter-spacing: -.045em; line-height: 1.07; overflow-wrap: anywhere;
+}
+:is(#login, #list) .section-title:focus:not(:focus-visible) { outline: 0; }
+:is(#login, #list) .section-desc {
+  margin: 7px 0 0; font-size: .9rem; line-height: 1.48; color: #403930;
+}
+#list .cards {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 14px;
+}
+#list .gift-card, #list .state, #login .login-card {
+  min-width: 0; padding: 15px;
+  background: #fffef7; border: 2px solid var(--gift-ink); box-shadow: 2px 2px var(--gift-ink);
+}
+#list .gift-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+  overflow-wrap: anywhere;
+}
+#list .gift-image {
+  display: block; width: 100%; height: 166px; object-fit: contain; padding: 5px;
+  border: 1px solid #b6ac89; background: #fff;
+}
+#list .badge {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 6px;
+  border: 1px solid var(--gift-ink); background: #b2efe5;
+  font: 700 .7rem/1.2 Tahoma, Arial, sans-serif;
+}
+#list .badge::before { content: ""; width: 6px; height: 6px; background: #126859; }
+#list .badge.taken { background: #ffdddf; }
+#list .badge.taken::before { background: #9b3057; }
+#list .gift-title { margin: 0; font-size: 1.26rem; font-weight: 850; letter-spacing: -.02em; line-height: 1.22; }
+#list .gift-note { margin: 0; white-space: pre-line; font-size: .91rem; line-height: 1.46; color: #39352c; }
+#list .gift-meta, #list .actions, #modal .form-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 10px; }
+#list .gift-meta { max-width: 100%; }
+#list .price { padding: 2px 5px; background: #fff0a7; font-weight: 700; font-size: .87rem; }
+#list .shop { display: inline-flex; align-items: center; min-height: 36px; color: #104f69; font-size: .87rem; text-decoration: underline; text-underline-offset: 3px; }
+#list .actions { margin-top: auto; padding-top: 4px; }
+#list .state h3 { margin: 0; font-size: 1.18rem; }
+#list .state p, #modal .dialog-copy { margin: 8px 0 0; color: #41382d; font-size: .91rem; line-height: 1.5; overflow-wrap: anywhere; }
+#list .state .button { margin-top: 14px; }
+#login .login-card { max-width: 31rem; }
+:is(#login, #list, #modal) .button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  max-width: 100%; min-height: 42px; padding: 7px 12px;
+  border: 2px solid var(--gift-ink); border-radius: 0; box-shadow: 2px 2px var(--gift-ink);
+  background: #fffef7; color: var(--gift-ink); font: 700 .86rem/1.3 Tahoma, Arial, sans-serif;
+  white-space: normal; overflow-wrap: anywhere; cursor: pointer;
+}
+:is(#login, #list, #modal) .button.primary { background: var(--gift-accent); }
+:is(#login, #list, #modal) .button.danger { background: #f6a7b8; }
+#list .button.danger-text { color: #7c2440; }
+:is(#login, #list, #modal) .button:hover:enabled { background: #c6f6ea; }
+:is(#login, #list, #modal) .button.danger:hover:enabled { background: #fa8ca8; }
+:is(#login, #list, #modal) .button:active:enabled { transform: translate(2px, 2px); box-shadow: none; }
+:is(#login, #list, #modal) .button:disabled { opacity: .6; cursor: wait; }
+:is(#login, #list, #modal) :is(button, a, input, textarea):focus-visible {
+  outline: 3px solid #1164a1; outline-offset: 2px;
+}
+#list .button .icon { flex: none; width: 16px; height: 16px; }
+:is(#login, #modal) .form-field { display: grid; gap: 5px; margin: 0 0 14px; }
+:is(#login, #modal) .form-field label { font-size: .9rem; font-weight: 700; line-height: 1.35; }
+#modal .optional, #modal .photo-preview p { color: #5a5348; font-size: .8rem; font-weight: 400; }
+:is(#login, #modal) :is(input, textarea) {
+  box-sizing: border-box; width: 100%; min-width: 0; min-height: 43px; padding: 7px 10px;
+  border: 2px solid #4b443b; border-radius: 0; box-shadow: inset 2px 2px #f0ead5;
+  background: white; color: #191818; font: inherit; font-size: 1rem; line-height: 1.35;
+}
+#modal textarea { resize: vertical; min-height: 72px; }
+#modal .photo-preview:empty, :is(#login, #list, #modal) .feedback:empty { display: none; }
+#modal .photo-preview img { display: block; max-width: 100%; height: 90px; object-fit: contain; }
+#modal .photo-preview p { margin: 0; }
+:is(#login, #list, #modal) .feedback {
+  margin: 0 0 13px; padding: 9px 11px; border: 1px solid #2e6856; border-left-width: 5px;
+  background: #e0f7e8; color: #163d33; font-size: .86rem; line-height: 1.4; overflow-wrap: anywhere;
+}
+:is(#login, #list, #modal) .feedback.error { background: #fff0ed; border-color: #9c394e; color: #762838; }
+#modal {
+  box-sizing: border-box; width: min(450px, calc(100% - 28px)); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px);
+  overflow: auto; margin: auto; padding: 0 17px 18px; border: 3px solid var(--gift-ink); border-radius: 0;
+  background: var(--gift-paper); box-shadow: 5px 5px var(--gift-ink);
+}
+#modal::backdrop { background: #15131bc9; }
+#modal .dialog-title {
+  margin: 0 -17px 16px; padding: 12px 16px; border-bottom: 3px solid var(--gift-ink);
+  background: repeating-linear-gradient(125deg, transparent 0 6px, #fff8 6px 8px, transparent 8px 14px) right / 32px 100% no-repeat, var(--gift-accent);
+  color: var(--gift-ink); font-size: 1.42rem; font-weight: 900; letter-spacing: -.025em; line-height: 1.18; overflow-wrap: anywhere;
+}
+#modal .dialog-copy { margin-bottom: 14px; }
+#modal .form-actions { justify-content: flex-end; margin-top: 16px; }
+@media (pointer: coarse) {
+  :is(#login, #list, #modal) .button, #list .shop { min-height: 44px; }
+}
+@media (max-width: 470px) {
+  :is(#login, #list) { padding: 12px; }
+  #list .cards { gap: 11px; }
+  #list .gift-card { padding: 12px; }
+}
