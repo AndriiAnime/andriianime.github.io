@@ -89,7 +89,7 @@
 .wishamp .wa-status { color: #d6e6a2; font-size: 10px; line-height: 1.2; }
 .wishamp .wa-screen {
   position: relative;
-  display: grid;
+  width: 100%;
   min-height: 206px;
   aspect-ratio: 16 / 9;
   margin-top: 4px;
@@ -104,6 +104,7 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+  object-position: center;
 }
 .wishamp .wa-foot {
   display: flex;
