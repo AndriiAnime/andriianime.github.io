@@ -59,7 +59,7 @@
     if (state === 1 || state === 2 || state === 0) {
       const elapsed = player.getCurrentTime() || 0;
       // Native controls can play and pause before the API reports ready.
-      if (state === 2 && elapsed > 0) {
+      if (state === 2 && (elapsed > 0 || startup === 'silent')) {
         startup = 'settled';
         clearTimeout(startCheck);
       }
@@ -69,9 +69,9 @@
     }
     if (state === 1) {
       clearTimeout(startCheck);
-      startup = 'settled';
       const silent = player.isMuted() || player.getVolume() === 0;
-      action(silent ? 'Увімкнути звук' : '');
+      if (startup !== 'settled') startup = silent ? 'silent' : 'settled';
+      action(startup === 'silent' ? 'Увімкнути звук' : '');
       showStatus(silent ? 'Без звуку' : 'Відтворення');
     } else if (state === 3) {
       showStatus('Буферизація');
@@ -82,33 +82,33 @@
     }
   }
 
-  function checkStart(blocked = false) {
+  function checkStart() {
     clearTimeout(startCheck);
     startCheck = null;
-    if (!ready || !visibleEnough() || (startup !== 'audible' && startup !== 'muted')) return;
+    if (!ready || !visibleEnough() || startup !== 'audible') return;
     const state = player.getPlayerState();
     if (state === 1) return syncPlayback();
-    if (state === 3 && !blocked) {
-      // A buffering stream or preroll is already loading. Keep its volume.
-      action('▶ Увімкнути музику');
-      startCheck = setTimeout(checkStart, 3500);
+    if (state === 3) {
+      // Ads and slow streams may buffer for several seconds.
+      startCheck = setTimeout(checkStart, 4000);
       return;
     }
-    if (startup === 'audible') {
-      startup = 'muted';
-      player.mute();
-      player.playVideo();
-      startCheck = setTimeout(checkStart, 2200);
-    } else {
-      startup = 'manual';
-      action('▶ Увімкнути музику');
-      showStatus(state === 3 ? 'Буферизація' : 'Готово');
-    }
+    // A missing first frame is not permission to change the visitor's volume.
+    startup = 'manual';
+    action('▶ Відтворити зі звуком');
   }
 
   function unmute() {
     player.unMute();
     if (player.getVolume() === 0) player.setVolume(50);
+  }
+
+  function startWithSound() {
+    clearTimeout(startCheck);
+    startCheck = null;
+    const state = player.getPlayerState();
+    unmute();
+    if (state !== 1 && state !== 3) player.playVideo();
   }
 
   function syncVisibility() {
@@ -130,10 +130,10 @@
     if (!visibleEnough()) return;
     if (!frame && !embedFailed) {
       mountFrame();
-    } else if (ready && (startup === 'audible' || startup === 'muted') && !startCheck) {
-      startCheck = setTimeout(checkStart, 1800);
+    } else if (ready && startup === 'audible' && !startCheck) {
+      startCheck = setTimeout(checkStart, 4500);
     } else if (ready && startup === 'manual') {
-      action('▶ Увімкнути музику');
+      action('▶ Відтворити зі звуком');
     }
   }
 
@@ -169,14 +169,14 @@
           ready = true;
           clearTimeout(handshake);
           showStatus('Готово');
-          syncPlayback();
           if (startup === 'audible' && visibleEnough()) {
-            if (player.getPlayerState() !== 3) {
-              unmute();
-              player.playVideo();
-            }
-            startCheck = setTimeout(checkStart, 1800);
+            const state = player.getPlayerState();
+            // The native iframe has already requested autoplay. Restore sound once,
+            // including when YouTube remembered a previous muted session.
+            if (state !== 2 || !player.getCurrentTime()) unmute();
+            startCheck = setTimeout(checkStart, 4500);
           }
+          syncPlayback();
           syncVisibility();
           clock = setInterval(syncPlayback, 750);
         },
@@ -184,7 +184,7 @@
           if (target === player) syncPlayback();
         },
         onAutoplayBlocked({ target }) {
-          if (target === player) checkStart(true);
+          if (target === player) checkStart();
         },
         onError({ target }) {
           if (target !== player) return;
@@ -242,13 +242,17 @@
   });
   window.addEventListener('pageshow', syncVisibility);
   enable.addEventListener('click', () => {
-    if (!ready || !isOpen()) return;
-    clearTimeout(startCheck);
-    const playing = player.getPlayerState() === 1;
-    startup = playing ? 'settled' : 'manual';
-    unmute();
-    if (!playing) player.playVideo();
+    if (ready && isOpen()) startWithSound();
   });
+
+  // Use the actual entrance gesture before wishlist navigation changes the layout.
+  document.addEventListener('click', event => {
+    if (!event.isTrusted || !event.target.closest?.('#enter-guest, #enter-owner, #nav-gifts')) return;
+    if (!ready || startup === 'settled' || !visibleEnough()) return;
+    const state = player.getPlayerState();
+    if (state === 0 || (state === 2 && player.getCurrentTime() > 0)) return;
+    startWithSound();
+  }, { capture: true });
 
   syncVisibility();
   if (!window.YT?.Player) {
