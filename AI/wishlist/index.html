@@ -3,16 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#194c70">
-  <meta name="referrer" content="no-referrer">
-  <title>Список бажань Андрія</title>
-  <link rel="icon" type="image/webp" href="./gift.webp">
-  <link rel="stylesheet" href="./vista.css">
+  <meta name="theme-color" content="#ffd523">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Andrii’s Wishlist ★ Список бажань Андрія</title>
+  <link rel="icon" href="./media/owner.jpg" type="image/jpeg">
+  <link rel="stylesheet" href="./golden.css">
+  <link rel="stylesheet" href="./gifts.css">
   <link rel="stylesheet" href="./player.css">
-  <script src="./desktop.js" defer></script>
-  <script src="./player.js" defer></script>
+  <script defer src="./fansite.js"></script>
+  <script defer src="./player.js"></script>
 </head>
-<body>
+<body data-screen="home" id="top">
   <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="i-gift" viewBox="0 0 24 24"><path d="M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9C7 9 5 7.8 5 5.7c0-1.5 1.2-2.4 2.7-2.1C10 4.1 12 9 12 9Zm0 0s2-4.9 4.3-5.4c1.5-.3 2.7.6 2.7 2.1C19 7.8 17 9 12 9Z"/></symbol>
     <symbol id="i-pencil" viewBox="0 0 24 24"><path d="m5 15-1 5 5-1L20 8l-4-4Zm9-9 4 4"/></symbol>
@@ -21,48 +22,64 @@
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-external" viewBox="0 0 24 24"><path d="M7 17 18 6M8 6h10v10"/></symbol>
     <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V6l11-3v12M9 9l11-3"/><ellipse cx="6" cy="18.6" rx="3" ry="2.4"/><ellipse cx="17" cy="15.6" rx="3" ry="2.4"/></symbol>
-    <symbol id="i-home" viewBox="0 0 24 24"><path d="m2 11 10-8 10 8M5 10v11h5v-7h4v7h5V10"/></symbol>
-    <symbol id="i-minimize" viewBox="0 0 16 16"><path d="M3 12h10"/></symbol>
-    <symbol id="i-expand" viewBox="0 0 16 16"><path d="M2.5 3h11v10h-11zM2.5 5h11"/></symbol>
-    <symbol id="i-restore" viewBox="0 0 16 16"><path d="M5 3h8v8M2.5 6h8v7.5h-8z"/></symbol>
   </svg>
-  <div class="desktop" id="desktop">
-    <div class="frame" id="wishlist-window">
-      <header class="masthead">
-        <div class="brand"><img src="./gift.webp" alt="" width="20" height="21">Список бажань</div>
-        <div class="window-controls">
-          <button type="button" id="minimize-window" class="window-control" aria-label="Згорнути вікно" title="Згорнути вікно"><svg class="icon" aria-hidden="true"><use href="#i-minimize"/></svg></button>
-          <button type="button" id="expand-window" class="window-control" aria-label="Розгорнути вікно" aria-pressed="false" title="Розгорнути вікно"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
+  <a class="skip" href="#content">До списку бажань</a>
+  <div class="site">
+    <header class="masthead">
+      <div class="station">
+        <span><b aria-hidden="true">✦</b> <span lang="en">ANDRII’S PERSONAL HOMEPAGE</span></span>
+        <span lang="ja">個人サイト <b aria-hidden="true">✦</b></span>
+      </div>
+      <div class="hero" aria-label="Andrii’s Wishlist">
+        <div class="hero-channels" aria-hidden="true"></div>
+        <div class="hero-rings" aria-hidden="true"></div>
+        <div class="hero-art" aria-hidden="true"><img src="./media/hero.jpg" alt="" width="500" height="500" fetchpriority="high"></div>
+        <div class="hero-logo">
+          <div class="signature" lang="en">Andrii’s<span aria-hidden="true">★</span></div>
+          <div class="wordmark" lang="en">WISH<span>LIST</span></div>
+          <div class="jp-name" lang="ja">アンドリーのほしいものリスト</div>
         </div>
-      </header>
-      <div class="window-surface">
-        <div class="navigator">
-          <button type="button" id="back" class="back-button" aria-label="На головну" title="На головну" hidden><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
-          <div class="address"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg><span>Список бажань</span><span class="separator" aria-hidden="true"></span><span id="path-leaf">Головна</span></div>
+        <span class="hero-star star-one" aria-hidden="true">✦</span><span class="hero-star star-two" aria-hidden="true">✦</span>
+        <div class="hero-checks" aria-hidden="true"></div>
+      </div>
+      <nav class="site-nav" aria-label="Меню сайту">
+        <button type="button" id="nav-home" aria-current="page"><span aria-hidden="true">★</span> Головна</button>
+        <button type="button" id="nav-gifts"><span aria-hidden="true">♥</span> Вішліст</button>
+        <a href="#wishamp"><span aria-hidden="true">♫</span> Wishamp</a>
+        <a href="#dancefloor"><span aria-hidden="true">✿</span> Танцпол</a>
+        <i aria-hidden="true"></i>
+      </nav>
+    </header>
+    <div class="portal">
+      <aside class="profile pane" aria-labelledby="profile-name">
+        <div class="pane-bar"><span lang="en">Profile</span><span aria-hidden="true">★</span></div>
+        <div class="profile-body">
+          <div class="portrait"><img src="./media/owner.jpg" width="298" height="298" alt="Аватар Андрія"></div>
+          <div class="profile-id"><h2 id="profile-name" lang="en">Andrii<span aria-hidden="true">★</span></h2><p>Власник сайту</p></div>
         </div>
-        <main>
-      <section id="home" aria-labelledby="home-title">
-        <div class="hero">
-          <div class="intro">
-            <p class="eyebrow">Особиста добірка</p>
-            <h1 tabindex="-1" id="home-title">Список бажань<br>Андрія</h1>
+        <div class="scooter-strip" aria-hidden="true"></div>
+      </aside>
+      <main class="content pane" id="content" tabindex="-1">
+        <div class="pane-bar menu-bar"><span lang="en">Gift menu</span><span class="pane-cross" aria-hidden="true">◆ ◆ ◆</span></div>
+        <button type="button" class="back-link" id="back" hidden><span aria-hidden="true">◀</span> На головну</button>
+        <section id="home" aria-labelledby="home-title">
+          <div class="home-intro">
+            <h1 id="home-title" tabindex="-1">Список бажань Андрія<span aria-hidden="true">★</span></h1>
             <p>Тут зібрані речі, які я хотів би отримати в подарунок.</p>
           </div>
-          <img class="hero-art" src="./gift.webp" alt="" width="545" height="600">
-        </div>
-        <div class="roles">
-          <button type="button" class="role guest" id="enter-guest">
-            <span class="role-icon folder" aria-hidden="true"><i></i></span>
-            <span class="role-copy"><span class="role-title">Вхід для гостей</span><span class="role-description">Переглянути ідеї та обрати подарунок для Андрія.</span></span>
-            <svg class="icon role-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
-          </button>
-          <button type="button" class="role" id="enter-owner">
-            <span class="role-icon person" aria-hidden="true"></span>
-            <span class="role-copy"><span class="role-title">Вхід для Андрія</span><span class="role-description">Додати ідею або відредагувати свій список.</span></span>
-            <svg class="icon role-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
-          </button>
-        </div>
-      </section>
+          <div class="routes">
+            <button type="button" class="route guest-route" id="enter-guest">
+              <img class="friends-art" src="./media/friends.jpg" width="736" height="490" alt="">
+              <span class="route-copy"><span class="route-title">Вхід для гостей</span><span class="route-desc">Обрати подарунок</span></span>
+              <span class="route-arrow" aria-hidden="true">➜</span>
+            </button>
+            <button type="button" class="route owner-route" id="enter-owner">
+              <span class="sticker meme" data-gif="add.gif" style="--sx:100%;--sy:100%" aria-hidden="true"></span>
+              <span class="route-copy"><span class="route-title">Вхід для Андрія</span><span class="route-desc">Додати або редагувати ідею</span></span>
+              <span class="route-arrow" aria-hidden="true">➜</span>
+            </button>
+          </div>
+        </section>
       <section id="login" aria-labelledby="login-title" hidden>
         <div class="section-head"><div>
           <p class="eyebrow">Особистий вхід</p>
@@ -84,49 +101,57 @@
         <div id="list-content"></div>
       </section>
       <noscript><p>Для роботи списку ввімкни JavaScript у браузері.</p></noscript>
-        </main>
-      </div>
+      </main>
+      <aside id="wishamp" class="wishamp" aria-labelledby="wishamp-title">
+        <div class="wa-bar">
+          <span class="wa-bolt" aria-hidden="true">ϟ</span>
+          <span class="wa-lines" aria-hidden="true"></span>
+          <h2 id="wishamp-title" lang="en">Wishamp</h2>
+          <span class="wa-lines" aria-hidden="true"></span>
+          <span class="wa-pin" aria-hidden="true"></span>
+        </div>
+        <div class="wa-shell">
+          <div class="wa-skin">
+            <div class="wa-lcd">
+              <div class="wa-clock" aria-hidden="true">
+                <span class="wa-lamp"></span><span data-time>00:00</span>
+              </div>
+              <span class="wa-status" role="status">Готово</span>
+            </div>
+          </div>
+          <div class="wa-screen">
+            <a class="wa-fallback" href="https://www.youtube.com/watch?v=xI4wSASqe9Q" target="_blank" rel="noopener noreferrer">
+              <span class="wa-screen-play" aria-hidden="true">▶</span>
+              Дивитися на YouTube ↗
+            </a>
+          </div>
+          <div class="wa-foot">
+            <button class="wa-enable" type="button" hidden>▶ Увімкнути музику</button>
+            <span class="wa-grille" aria-hidden="true"></span>
+            <a class="wa-watch" href="https://www.youtube.com/watch?v=xI4wSASqe9Q" target="_blank" rel="noopener noreferrer" aria-label="Відкрити відео на YouTube у новій вкладці" hidden>YouTube ↗</a>
+          </div>
+        </div>
+      </aside>
+      <section class="dance pane" id="dancefloor" aria-labelledby="dance-title" tabindex="-1">
+        <div class="dance-head">
+          <h2 id="dance-title"><span aria-hidden="true">★</span> <span lang="en">Dance Floor</span></h2>
+          <button type="button" id="motion" aria-pressed="false" hidden><span aria-hidden="true">Ⅱ</span> Пауза GIF</button>
+        </div>
+        <ul class="dancers" aria-label="Дев’ять танцювальних GIF">
+          <li><span class="sticker" role="img" aria-label="Наото танцює" data-gif="dance/aww.gif" style="--sx:0%;--sy:0%"></span></li>
+          <li><span class="sticker" role="img" aria-label="Чіє танцює" data-gif="dance/chiedance.gif" style="--sx:25%;--sy:0%"></span></li>
+          <li><span class="sticker" role="img" aria-label="Ю танцює" data-gif="dance/persona-4-persona-4-golden.gif" style="--sx:50%;--sy:0%"></span></li>
+          <li><span class="sticker" role="img" aria-label="Тедді танцює" data-gif="dance/persona-4-teddie.gif" style="--sx:75%;--sy:0%"></span></li>
+          <li><span class="sticker" role="img" aria-label="Рісе танцює" data-gif="dance/rise-kujikawa-omg.gif" style="--sx:100%;--sy:0%"></span></li>
+          <li><span class="sticker" role="img" aria-label="Рісе танцює" data-gif="dance/rise-kujikawa-persona-4.gif" style="--sx:0%;--sy:100%"></span></li>
+          <li><span class="sticker" role="img" aria-label="Джек Фрост танцює" data-gif="dance/shin-megami-tensei-shin.gif" style="--sx:25%;--sy:100%"></span></li>
+          <li><span class="sticker" role="img" aria-label="Тедді танцює" data-gif="dance/teddie-persona-4.gif" style="--sx:50%;--sy:100%"></span></li>
+          <li><span class="sticker" role="img" aria-label="Йоске танцює" data-gif="dance/yosuke-yosuke-hanamura.gif" style="--sx:75%;--sy:100%"></span></li>
+        </ul>
+      </section>
     </div>
-    <aside id="wishamp" class="wishamp" aria-labelledby="wishamp-title">
-      <div class="wa-titlebar">
-        <span class="wa-bolt" aria-hidden="true"></span>
-        <span id="wishamp-title" lang="en">WISHAMP</span>
-        <span class="wa-vent" aria-hidden="true"></span>
-      </div>
-      <div class="wa-face">
-        <div class="wa-display">
-          <div class="wa-meter" aria-hidden="true">
-            <span class="wa-timer">0:00</span>
-            <span class="wa-spectrum"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-          </div>
-          <div class="wa-track">
-            <span class="wa-track-name" lang="en">01. AFTERGLOW</span>
-            <span class="wa-status" role="status">Готово</span>
-          </div>
-        </div>
-        <input class="wa-seek" type="range" min="0" max="100" step="0.1" value="0" disabled aria-label="Позиція відтворення" aria-valuetext="0:00">
-        <div class="wa-controls">
-          <div class="wa-transport">
-            <button type="button" class="wa-key wa-play" aria-label="Відтворити Afterglow" title="Відтворити Afterglow">
-              <svg aria-hidden="true" viewBox="0 0 20 16"><path class="wa-play-icon" d="m5 2 11 6L5 14z"/><path class="wa-pause-icon" d="M4 2h4v12H4zm8 0h4v12h-4z"/></svg>
-            </button>
-            <button type="button" class="wa-key wa-stop" aria-label="Зупинити й повернутися на початок" title="Зупинити й повернутися на початок"><svg aria-hidden="true" viewBox="0 0 20 16"><path d="M5 3h10v10H5z"/></svg></button>
-          </div>
-          <div class="wa-gain">
-            <button type="button" class="wa-key wa-mute" aria-label="Вимкнути звук" title="Вимкнути звук" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 20 16"><path d="M2 6h3l5-4v12l-5-4H2z"/><g class="wa-sound-lines" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12.3 4.6a4.7 4.7 0 0 1 0 6.8M15 2.2a7.7 7.7 0 0 1 0 11.6"/></g><path class="wa-silence-icon" fill="none" stroke="currentColor" stroke-width="1.7" d="m12.6 5.2 5.5 5.6m0-5.6-5.5 5.6"/></svg></button>
-            <input type="range" class="wa-volume" min="0" max="100" value="50" aria-label="Гучність" aria-valuetext="50%">
-          </div>
-        </div>
-      </div>
-      <audio src="./afterglow.mp3" loop preload="none"></audio>
-    </aside>
+    <footer><span lang="en">★ ANDRII’S WISHLIST</span><a href="#top">Нагору ↑</a></footer>
   </div>
-  <nav class="taskbar" aria-label="Панель завдань">
-    <button class="start-orb" type="button" id="start" aria-label="Відкрити головний екран" title="Відкрити головний екран"><svg class="icon" aria-hidden="true"><use href="#i-gift"/></svg></button>
-    <button class="task" type="button" id="task-wishlist" aria-controls="wishlist-window" aria-expanded="true"><img src="./gift.webp" width="21" height="23" alt="">Список бажань</button>
-    <button class="task" type="button" id="task-player" aria-controls="wishamp" aria-expanded="true"><svg class="icon" aria-hidden="true"><use href="#i-music"/></svg><span lang="en">Wishamp</span></button>
-    <time class="clock" id="clock" aria-label="Місцевий час"></time>
-  </nav>
   <dialog id="modal" aria-labelledby="dialog-title">
     <h2 id="dialog-title" class="dialog-title"></h2>
     <p id="dialog-copy" class="dialog-copy" hidden></p>
@@ -249,7 +274,7 @@
   async function during(work) {
     if (busy) return;
     busy = true;
-    const controls = [...document.querySelectorAll('main button:not(:disabled), #back:not(:disabled), #modal button:not(:disabled)')];
+    const controls = [...document.querySelectorAll('main button:not(:disabled), #back:not(:disabled), .site-nav button:not(:disabled), #modal button:not(:disabled)')];
     controls.forEach(control => { control.disabled = true; });
     try { await work(); }
     finally {
@@ -261,10 +286,13 @@
   function go(screen) {
     ['home', 'login', 'list'].forEach(id => { byId(id).hidden = id !== screen; });
     byId('back').hidden = screen === 'home';
-    byId('path-leaf').textContent = screen === 'home' ? 'Головна' : screen === 'login' ? 'Особистий вхід' : byId('list-kicker').textContent;
+    document.body.dataset.screen = screen;
+    byId('nav-home').setAttribute('aria-current', screen === 'home' ? 'page' : 'false');
+    byId('nav-gifts').setAttribute('aria-current', screen === 'list' ? 'page' : 'false');
     const heading = byId(screen + '-title');
     heading.focus({ preventScroll: true });
-    window.scrollTo(0, 0);
+    if (screen === 'home') window.scrollTo(0, 0);
+    else heading.scrollIntoView({ block: 'nearest' });
   }
 
   function enterList(newRole) {
