@@ -7,11 +7,11 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Andrii’s Wishlist ★ Список бажань Андрія</title>
   <link rel="icon" href="./media/owner.jpg" type="image/jpeg">
-  <link rel="stylesheet" href="./golden.css">
+  <link rel="stylesheet" href="./golden.css?v=golden-2">
   <link rel="stylesheet" href="./gifts.css">
-  <link rel="stylesheet" href="./player.css?v=golden-1">
-  <script defer src="./fansite.js"></script>
-  <script defer src="./player.js?v=golden-1"></script>
+  <link rel="stylesheet" href="./player.css?v=golden-2">
+  <script defer src="./fansite.js?v=golden-2"></script>
+  <script defer src="./player.js?v=golden-2"></script>
 </head>
 <body data-screen="home" id="top">
   <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -69,6 +69,7 @@
           </div>
           <div class="routes">
             <button type="button" class="route guest-route" id="enter-guest">
+              <span class="guest-marquee" aria-hidden="true"></span>
               <img class="friends-art" src="./media/friends.jpg" width="736" height="490" alt="">
               <span class="route-copy"><span class="route-title">Вхід для гостей</span><span class="route-desc">Обрати подарунок</span></span>
               <span class="route-arrow" aria-hidden="true">➜</span>
@@ -135,7 +136,7 @@
       <section class="dance pane" id="dancefloor" aria-labelledby="dance-title" tabindex="-1">
         <div class="dance-head">
           <h2 id="dance-title"><span aria-hidden="true">★</span> <span lang="en">Dance Floor</span></h2>
-          <button type="button" id="motion" aria-pressed="false" hidden><span aria-hidden="true">Ⅱ</span> Пауза GIF</button>
+          <button type="button" id="motion" aria-pressed="false" hidden><span aria-hidden="true">Ⅱ</span> Пауза анімації</button>
         </div>
         <ul class="dancers" aria-label="Дев’ять танцювальних GIF">
           <li><span class="sticker" role="img" aria-label="Наото танцює" data-gif="dance/aww.gif" style="--sx:0%;--sy:0%"></span></li>

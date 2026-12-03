@@ -260,3 +260,56 @@ footer a:hover { text-decoration:underline; }
   .site-nav span { display:none; }
 }
 @media(prefers-reduced-motion:reduce) { .hero-star { animation:none !important; } }
+
+/* Two runs of lamps cover the four sides, with the second run facing the return direction. */
+.guest-route {
+  box-shadow: 0 0 0 1px #ca3467, 3px 3px 0 var(--ink), 0 0 9px #ff79a48c;
+}
+.guest-marquee {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 7px #30202c;
+}
+.guest-marquee::before, .guest-marquee::after {
+  --bulb: radial-gradient(circle, #000 0 2.15px, #000d 2.55px, transparent 3.1px);
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(135deg, #fff3a0 0 9px, #ff90af 12px 22px, #85f1dc 25px 35px, #ffe681 38px 48px);
+  -webkit-mask: var(--bulb) 0 0 / 13px 7px repeat-x, var(--bulb) 100% 0 / 7px 13px repeat-y;
+  mask: var(--bulb) 0 0 / 13px 7px repeat-x, var(--bulb) 100% 0 / 7px 13px repeat-y;
+}
+.guest-marquee::after { transform: rotate(180deg); }
+.guest-route .route-copy { padding-inline-start: max(14px, .85em); }
+.guest-route .route-arrow { right: 8px; bottom: 8px; }
+.guest-route:focus-visible { outline-color: #006aa8; outline-offset: 3px; }
+.portal > .wishamp {
+  box-shadow: 3px 4px 0 #2c211dc4, -2px 0 7px #de3d86a8, 3px 0 10px #00a89dab, inset 0 1px #fff;
+}
+
+@keyframes marquee-lamps {
+  to { -webkit-mask-position: 13px 0, 100% 13px; mask-position: 13px 0, 100% 13px; }
+}
+@keyframes wishamp-neon {
+  0%, 100% { box-shadow: 3px 4px 0 #2c211dc4, -2px 0 7px #de3d86a8, 3px 0 10px #00a89dab, inset 0 1px #fff; }
+  50% { box-shadow: 3px 4px 0 #2c211dc4, -3px 0 14px #e83b89cf, 4px 1px 13px #00bbacc4, inset 0 1px #fff; }
+}
+@keyframes panel-sway {
+  0%, 100% { transform: none; }
+  50% { transform: translateY(-1px) rotate(var(--sway-angle)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .animated .guest-marquee::before, .animated .guest-marquee::after {
+    animation: marquee-lamps 1.5s linear infinite;
+  }
+  .animated .portal > .wishamp { animation: wishamp-neon 4.2s ease-in-out infinite; }
+  .animated .profile, .animated[data-screen="home"] .content, .animated .dance {
+    animation: panel-sway var(--sway-period) ease-in-out var(--sway-delay) infinite;
+  }
+  .profile { --sway-period: 6s; --sway-delay: -2s; --sway-angle: -.35deg; }
+  .content { --sway-period: 7.5s; --sway-delay: -4s; --sway-angle: .14deg; }
+  .dance { --sway-period: 8s; --sway-delay: -1s; --sway-angle: -.09deg; }
+  .animated .portal > .pane:is(:hover,:focus-within) { animation-play-state: paused; }
+}

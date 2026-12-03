@@ -36,7 +36,7 @@
     }
     motion.hidden = false;
     motion.setAttribute('aria-pressed', String(!playing));
-    motion.textContent = playing ? 'Ⅱ  Пауза GIF' : '▶  Увімкнути GIF';
+    motion.textContent = playing ? 'Ⅱ  Пауза анімації' : '▶  Увімкнути анімацію';
   }
 
   function applyPreference() {
