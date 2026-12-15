@@ -25,3 +25,19 @@ body[data-theme=kawaii] .last-result{margin-inline:18px;background:#fbf3fc;borde
 @media(max-width:960px){.last-result{margin-inline:23px}}
 @media(max-width:760px){.last-result,body[data-theme=kawaii] .last-result{margin-inline:17px;padding:10px 12px}}
 @media print{.last-result,body[data-theme=kawaii] .last-result{background:white;color:#222;break-inside:avoid}.last-result-empty{display:none}}
+
+/* Keep the current draft and the archive visually separate. */
+#log-date[readonly]{background:var(--soft);color:var(--ink);font-variant-numeric:tabular-nums;cursor:default}
+.journal-archive{border-top:1px solid var(--line);margin-top:22px;padding-top:16px;min-width:0}
+.journal-archive summary{font-weight:700;font-size:.92rem;color:var(--green);cursor:pointer}
+.journal-archive .field{margin-top:14px}
+.journal-archive .privacy{font-size:.8rem;margin-top:10px}
+.journal-archive button:disabled{opacity:.55;cursor:default}
+.journal-archive .secondary{white-space:normal}
+#history-text{font-size:.88rem;line-height:1.55;resize:vertical}
+.check-results,.missing-actual{color:var(--ink);font-size:.82rem;line-height:1.5}
+.check-results{margin-top:15px;border-inline-start:3px solid var(--green);background:var(--soft);padding:10px 14px;border-radius:8px}
+.check-results a{color:var(--green);text-decoration:underline}
+.missing-actual{grid-column:1/-1;margin:0;font-weight:650}
+.exercise-log input[aria-invalid=true]{border-color:var(--green);box-shadow:0 0 0 1px var(--green)}
+@media print{.journal-archive,.check-results{display:none}}
