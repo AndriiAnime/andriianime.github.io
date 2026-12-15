@@ -72,6 +72,7 @@ $('copy-history').addEventListener('click',()=>{
  copyText(report(log),()=>{$('history-text').focus();$('history-text').select();});
 });
 $('recover-log').addEventListener('click',()=>{
+ captureDraft();
  const source=archivedLog();if(!source)return;
  const key=recoveryTarget(source);
  if(state.logs[key] && hasContent(state.logs[key])){previewHistory();return;}
@@ -120,11 +121,18 @@ function isSnapshot(data){
 try{const cached=JSON.parse(localStorage.getItem(resultsCacheKey));if(isSnapshot(cached))published=cached;}catch{}
 // Rank by exercise, never by program slot. A fresh result can lack resistance.
 function exerciseKey(id){return resultKeys[id]||id;}
+function bandInitials(value){
+ const colors={'ч':'чорна','з':'зелена','п':'помаранчева',p:'помаранчева',z:'зелена'};
+ const parts=(value||'').trim().toLowerCase().split(/\s*(?:[+&,]|і|i|й|та)\s*|\s+/u);
+ return parts.every(c=>Object.hasOwn(colors,c))?parts.map(c=>colors[c]).join(' + '):'';
+}
+function setupLabel(value){
+ const full=bandInitials(value);
+ return full?value+' ('+full+')':value;
+}
 function parseBand(value){
- const raw=(value||'').trim().toLowerCase();
- const colors={'ч':'чорна','з':'зелена','п':'помаранчева'};
- const parts=raw.split(/\s*\+\s*/);
- if(parts.length && parts.every(c=>colors[c]))return parts.map(c=>colors[c]).join(' + ');
+ const raw=(value||'').trim().toLowerCase(),full=bandInitials(value);
+ if(full)return full;
  return /чорн|зел[еє]н|помаранч|син[яію]|червон|жовт|фіолетов|резинк[аи]\s*№?\s*\d|^№\s*\d/.test(raw)?value.trim():'';
 }
 function exerciseHistory(id){
@@ -137,8 +145,11 @@ function exerciseHistory(id){
   if(k===logKey() || !validLog(log) || log.date>state.date)continue;
   for(const [other,ex] of Object.entries(log.ex||{})){
    if(exerciseKey(other)!==key || !ex?.actual?.trim())continue;
-   const setup=ex.setup?.trim(),band=parseBand(setup);
-   rows.push({date:log.date,session:slots[log.day].label,reps:ex.actual,rir:ex.rir||null,band,
+   const setup=ex.setup?.trim(),session=slots[log.day].label;
+   // A correction to this exact workout can fill missing equipment in an older local draft.
+   const match=!setup && current?.date===log.date && current.session===session && !current.as ? current : null;
+   const band=parseBand(setup)||match?.band;
+   rows.push({date:log.date,session,reps:ex.actual,rir:ex.rir||null,band,load:match?.load,
     note:band?'':setup,local:true,updatedAt:log.updatedAt||0});
   }
  }
@@ -193,7 +204,10 @@ async function refreshPublished(){
   for(const panel of $('exercise-list').querySelectorAll('[data-result-key]'))paintPublished(panel);
  }
 }
+let activeFormKey;
 function render(){
+ // A focused input may emit change while its old card is being removed.
+ activeFormKey=null;
  if(state.date!==today()){state.date=today();restoreContext();}
  const slot=slots[state.day],home=state.mode==='home',mixed=state.mode==='mixed',log=getLog(),ids=getIds();
  document.querySelectorAll('[data-day]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.day)===state.day)));
@@ -216,16 +230,59 @@ function render(){
  mountPublished();
  document.querySelectorAll('[data-field]').forEach(el=>el.value=log[el.dataset.field]||'');
  $('log-date').value=displayDate(state.date);
- $('review-notes').value=log.review||'';checkResults();$('feedback-output').hidden=true;updateProgress();historyRender();hashWrite();save();
+ $('review-notes').value=log.review||'';
+ activeFormKey=logKey();
+ checkResults();$('feedback-output').hidden=true;updateProgress();historyRender();hashWrite();save();
 }
 function updateProgress(){const ids=getIds(),log=getLog(),n=ids.filter(id=>log.ex[id]?.done).length;$('completion-label').textContent=n+' / '+ids.length+' вправ';$('completion-fill').style.width=(n/ids.length*100)+'%';}
-function report(log=getLog()){const slot=slots[log.day],show=v=>v===undefined||v===null||v===''?'—':String(v);const lines=['ТРЕНУВАННЯ · ALPHA 01 · ГІПЕРТРОФІЯ','Заняття '+slot.label+' · '+modeNames[log.mode],'Дата: '+log.date,'Сон: '+show(log.sleep)+' год; тривалість із розминкою: '+show(log.duration)+' хв','Скейт і готовність: '+show(log.skate),'','ВПРАВИ'];for(const [i,id] of getIds(log.day,log.mode,log.anchor).entries()){const x=exercises[id],e=log.ex[id]||{};lines.push((Math.floor(i/2)+1)+(i%2?'б':'а')+' · '+x.name+' ['+dose(x)+']: '+(e.done && !e.actual?.trim()?'виконано, результат не записано':show(e.actual))+'; '+(x.hold?'запас, с':x.rir==='контроль'?'контроль':'технічний RIR')+' '+show(e.rir)+(e.setup?'; налаштування: '+e.setup:'')+(e.done?' · позначено виконаним':''));}lines.push('','Важкість заняття: '+show(log.effort)+'/10','Біль / дискомфорт: '+show(log.pain),'Наступного ранку: '+show(log.nextday),'Зміни / пропуски / питання: '+show(log.notes));if((log.review||"").trim())lines.push('','НОТАТКИ ТАНІ',(log.review||"").trim());return lines.join('\n');}
+// Browser restoration or an autofill can change a visible value without firing input.
+// Reconcile before exporting or leaving this form. Never read an archive preview into it.
+function captureDraft(){
+ if(activeFormKey!==logKey())return;
+ const log=getLog();
+ let changed=false;
+ for(const el of document.querySelectorAll('#exercise-list [data-ex][data-prop], [data-field], #review-notes')){
+  const {ex,prop,field}=el.dataset;
+  const value=el.type==='checkbox'?el.checked:el.value;
+  const key=prop||field||'review';
+  const entry=ex?log.ex[ex]:log;
+  if((entry?.[key]??(el.type==='checkbox'?false:''))===value)continue;
+  const target=ex?(log.ex[ex]??={}):log;
+  target[key]=value;
+  changed=true;
+ }
+ if(changed){
+  log.updatedAt=Date.now();
+  save();checkResults();updateProgress();
+  if(archivedLog())previewHistory();
+ }
+ return log;
+}
+function report(log=captureDraft()){
+ const slot=slots[log.day],show=v=>v===undefined||v===null||v===''?'—':String(v);
+ const lines=['ТРЕНУВАННЯ · ALPHA 01 · ГІПЕРТРОФІЯ','Заняття '+slot.label+' · '+modeNames[log.mode],
+  'Дата: '+log.date,'Сон: '+show(log.sleep)+' год; тривалість із розминкою: '+show(log.duration)+' хв',
+  'Скейт і готовність: '+show(log.skate),'','ВПРАВИ'];
+ for(const [i,id] of getIds(log.day,log.mode,log.anchor).entries()){
+  const x=exercises[id],e=log.ex[id]||{};
+  const actual=e.done && !e.actual?.trim()?'виконано, результат не записано':show(e.actual);
+  const label=x.hold?'запас, с':x.rir==='контроль'?'контроль':'технічний RIR';
+  lines.push((Math.floor(i/2)+1)+(i%2?'б':'а')+' · '+x.name+' ['+dose(x)+']: '+actual+'; '+label+' '+show(e.rir)
+   +(e.setup?'; налаштування: '+setupLabel(e.setup):'')+(e.done?' · позначено виконаним':''));
+ }
+ lines.push('','Важкість заняття: '+show(log.effort)+'/10','Біль / дискомфорт: '+show(log.pain),
+  'Наступного ранку: '+show(log.nextday),'Зміни / пропуски / питання: '+show(log.notes));
+ if((log.review||'').trim())lines.push('','НОТАТКИ ТАНІ',log.review.trim());
+ return lines.join('\n');
+}
 async function copyText(text,fallback){try{if(!navigator.clipboard)throw new Error('unavailable');await navigator.clipboard.writeText(text);toast('Скопійовано. Можна вставити в чат.');}catch{fallback();toast('Виділи й скопіюй текст нижче або завантаж .txt.');}}
 function showReport(){const el=$('feedback-text');el.value=report();$('feedback-output').hidden=false;return el;}
 function download(content,name,type){const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-document.querySelectorAll('[data-day]').forEach(el=>el.addEventListener('click',()=>{state.day=Number(el.dataset.day);restoreContext();render();}));
-document.querySelectorAll('[data-mode]').forEach(el=>el.addEventListener('click',()=>{state.mode=el.dataset.mode;restoreContext();render();}));
-$('anchor-toggle').addEventListener('change',e=>{state.anchor=e.target.checked;render();});
+document.querySelectorAll('[data-day]').forEach(el=>el.addEventListener('click',()=>{captureDraft();state.day=Number(el.dataset.day);restoreContext();render();}));
+document.querySelectorAll('[data-mode]').forEach(el=>el.addEventListener('click',()=>{captureDraft();state.mode=el.dataset.mode;restoreContext();render();}));
+$('anchor-toggle').addEventListener('change',e=>{captureDraft();state.anchor=e.target.checked;render();});
+$('exercise-list').addEventListener('change',captureDraft);
+window.addEventListener('pagehide',captureDraft);
 // Also handle a tab left open across midnight (including iOS back/forward cache).
 document.addEventListener('click',syncDate,true);
 document.addEventListener('focusin',syncDate,true);
@@ -256,10 +313,10 @@ document.querySelectorAll('[data-field],#review-notes').forEach(el=>{
 $('show-feedback').addEventListener('click',showReport);
 $('copy-feedback').addEventListener('click',()=>copyText(report(),()=>{const el=showReport();el.focus();el.select();}));
 $('download-feedback').addEventListener('click',()=>download(report(),`training-alpha01-${state.date}-${state.day+1}-${state.mode}.txt`,'text/plain;charset=utf-8'));
-$('backup-button').addEventListener('click',()=>{let legacy=null;try{legacy=JSON.parse(localStorage.getItem(LEGACY_KEY)||'null');}catch{}download(JSON.stringify({program:'Alpha 01',exportedAt:new Date().toISOString(),current:state,week1:legacy},null,2),`training-backup-${state.date}-${kawaii?'tanya':'andrii'}.json`,'application/json');});
+$('backup-button').addEventListener('click',()=>{captureDraft();let legacy=null;try{legacy=JSON.parse(localStorage.getItem(LEGACY_KEY)||'null');}catch{}download(JSON.stringify({program:'Alpha 01',exportedAt:new Date().toISOString(),current:state,week1:legacy},null,2),`training-backup-${state.date}-${kawaii?'tanya':'andrii'}.json`,'application/json');});
 $('print-button').addEventListener('click',()=>window.print());
 $('share-button').addEventListener('click',()=>{const link=location.href.split('#')[0]+'#day='+(state.day+1)+'&mode='+state.mode;copyText(link,()=>{const el=$('feedback-text');el.value=link;$('feedback-output').hidden=false;el.focus();el.select();});});
-window.addEventListener('hashchange',()=>{if(!location.hash.startsWith('#day=')&&!location.hash.startsWith('#mode='))return;hashRead();restoreContext();render();});
+window.addEventListener('hashchange',()=>{if(!location.hash.startsWith('#day=')&&!location.hash.startsWith('#mode='))return;captureDraft();hashRead();restoreContext();render();});
 let printDetails=[];window.addEventListener('beforeprint',()=>{printDetails=[...document.querySelectorAll('.main-column details')].map(el=>[el,el.open]);printDetails.forEach(([el])=>el.open=true);});window.addEventListener('afterprint',()=>{printDetails.forEach(([el,open])=>el.open=open);printDetails=[];});
 let timerPreset=90,remaining=90,deadline=0,running=false,timerInterval;
 function timerRender(){$('timer-clock').textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');$('timer-start').textContent=running?'Пауза':remaining===0?'Ще раз':'Старт';$('timer-duration').value=timerPreset;}
@@ -269,6 +326,6 @@ $('timer-duration').addEventListener('change',e=>resetTimer(Number(e.target.valu
 $('timer-reset').addEventListener('click',()=>resetTimer());
 $('timer-start').addEventListener('click',()=>{if(running){tick();running=false;clearInterval(timerInterval);}else{if(!remaining)remaining=timerPreset;deadline=Date.now()+remaining*1000;running=true;timerInterval=setInterval(tick,250);}timerRender();});document.addEventListener('visibilitychange',tick);
 hashRead();restoreContext();render();timerRender();refreshPublished();
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){syncDate();refreshPublished();}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){syncDate();refreshPublished();}else captureDraft();});
 window.addEventListener('focus',syncDate);
 window.addEventListener('pageshow',e=>{syncDate();if(e.persisted)refreshPublished();});
