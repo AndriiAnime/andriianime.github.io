@@ -33,7 +33,7 @@ add('chia','Чіа',[486,15,30,6.1],0,'',0,'');
 add('poppy','Мак харчовий',[525,17.99,41.56,28.13],0,'',0,'');
 add('ban','Банан',[89,1.09,.33,22.84],0,'banan-32485');
 add('apple','Яблуко',[52,.26,.17,13.81],0,'yabluko-golden-58480');
-add('lemon','Лимонний сік',[22,.35,.24,6.9],0,'lymon-32550',0,'Свіжий сік. Один лимон дає орієнтовно 30–40 г.');
+add('lemon','Лимонний сік',[22,.35,.24,6.9],0,'lymon-32550',0,'У заправки додавай по 5–8 г соку за смаком. На тиждень вистачить трьох середніх лимонів для базового меню.');
 add('pep','Перець солодкий',[31,1,.3,6],0,'perets-chervonyi-32887');
 add('cab','Білоголова капуста',[27,1.8,.1,4.7],0,'kapusta-bilogolova-32572');
 add('car','Морква',[41,.93,.24,9.58],0,'morkva-34650');
@@ -51,27 +51,28 @@ add('rc','Рисові хлібці «Премія»',[399,7.3,3.5,84],100,'khli
 const base={};
 const set=(key,title,pic,time,method,level,ing)=>base[key]={key,title,pic,time,method,level,ing};
 const smooth={bio:45,milk:132,berry:50,ses:6,poppy:6,chia:5};
-set('smooth','Полуничний смузі та банан',0,5,'Блендер або виделка',2,{...smooth,ban:130,rc:30});
+set('smooth','Полуничний смузі та банан',0,5,'Блендер або виделка',2,{...smooth,ban:130,rc:25});
 set('grano','Шоколадна гранола з бананом',1,2,'Без нагріву',1,{gran:100,soy:350,ban:100});
 set('toast','Тости з арахісом і шейк',2,4,'Холодні або з преса',1,{bread:100,pb:25,ban:120,iso:30,soy:250});
 set('hot','Рисовий крем із бананом',2,4,'Термопот',3,{rp:65,iso:35,pb:25,ban:130});
 set('store','Гранола та шоколадне Alpro',1,2,'Із запасу',0,{gran:90,choc:250,ban:100});
-set('box','Тофу, басматі й броколі',3,30,'Redmond + духовка',2,{rice:95,tofu:180,bro:200,oil:7,ses:5,must:1,lemon:15});
-set('grech','Гречка з тофу та морквою',3,25,'Redmond + духовка',2,{buck:100,tofu:180,car:120,cuc:100,oil:4,lemon:15,ses:5});
-set('spuds','Картопля з паприкою й тофу',3,35,'Духовка',2,{pot:400,tofu:180,pep:120,oil:10,cab:80,lemon:15});
-set('burr','Два буріто з тофу й квасолею',4,6,'Бутербродниця або холодні',1,{wrap:125,tofu:120,bean:100,cab:70,tom:80,lemon:10});
+set('box','Тофу, басматі й броколі',3,30,'Redmond + духовка',2,{rice:95,tofu:180,bro:200,oil:7,ses:5,must:1,lemon:8});
+set('grech','Гречка з тофу та морквою',3,25,'Redmond + духовка',2,{buck:100,tofu:180,car:120,cuc:100,oil:4,lemon:8,ses:5});
+set('spuds','Картопля з паприкою й тофу',3,35,'Духовка',2,{pot:400,tofu:180,pep:120,oil:10,cab:80,lemon:8});
+set('burr','Два буріто з тофу й квасолею',4,6,'Бутербродниця або холодні',1,{wrap:125,tofu:120,bean:100,cab:70,tom:80,lemon:5});
 set('lavsh','Лаваш із сейтаном і тофу',4,5,'Бутербродниця або холодний',1,{lav:110,dog:70,tofu:110,cab:80,cuc:80,paste:20});
 set('sand','Два сендвічі з тофу й паштетом',5,5,'Бутербродниця або холодні',1,{bread:140,tofu:150,paste:30,cuc:100,pep:100});
 set('clubs','Два сендвічі з Hot-Dog',5,5,'Бутербродниця або холодні',1,{bread:150,dog:70,tofu:100,tom:100,cab:70,man:150});
-set('taco','М’які тако з квасолею та сейтаном',6,6,'Без нагріву',1,{wrap:125,bean:100,dog:70,tom:100,cab:80,lemon:15});
-set('beanbox','Теплий кускус із нутом',7,10,'Термопот + холодильник',4,{cous:75,pea:120,tofu:100,tom:100,cuc:100,lemon:15,oil:8});
-set('salad','Нут із тофу та хрустким хлібом',7,5,'Без нагріву',1,{pea:120,tofu:130,bread:100,tom:130,cuc:100,lemon:15,oil:7});
-set('long','Буріто з цілою пачкою тофу',4,5,'Із запасу',0,{eto:200,wrap:125,pep:100,tom:100,lemon:15});
-set('tempe','Сендвічі з темпе та перцем',5,4,'Із запасу',0,{tem:175,bread:150,pep:100,tom:100,oil:5,lemon:10});
-set('shelf','Салат із цілою банкою квасолі',6,5,'Із запасу',0,{bean:200,crisp:65,pep:120,tom:120,oil:14,lemon:15});
-set('shelfpea','Кускус із цілою банкою нуту',7,10,'Термопот',3,{cous:65,pea:240,cuc:150,tom:100,lemon:15,oil:6});
-set('flask','Кускус із тофу та перцем',7,10,'Термопот',3,{cous:95,eto:200,pep:120,tom:120,lemon:15});
+set('taco','М’які тако з квасолею та сейтаном',6,6,'Без нагріву',1,{wrap:125,bean:100,dog:70,tom:100,cab:80,lemon:8});
+set('beanbox','Теплий кускус із нутом',7,10,'Термопот + холодильник',4,{cous:75,pea:120,tofu:100,tom:100,cuc:100,lemon:8,oil:8});
+set('salad','Нут із тофу та хрустким хлібом',7,5,'Без нагріву',1,{pea:120,tofu:130,bread:100,tom:130,cuc:100,lemon:8,oil:7});
+set('long','Буріто з цілою пачкою тофу',4,5,'Із запасу',0,{eto:200,wrap:125,pep:100,tom:100,lemon:8});
+set('tempe','Сендвічі з темпе та перцем',5,4,'Із запасу',0,{tem:175,bread:150,pep:100,tom:100,oil:5,lemon:5});
+set('shelf','Салат із цілою банкою квасолі',6,5,'Із запасу',0,{bean:200,crisp:65,pep:120,tom:120,oil:14,lemon:8});
+set('shelfpea','Кускус із цілою банкою нуту',7,10,'Термопот',3,{cous:65,pea:240,cuc:150,tom:100,lemon:8,oil:6});
+set('flask','Кускус із тофу та перцем',7,10,'Термопот',3,{cous:95,eto:200,pep:120,tom:120,lemon:8});
 set('eddy','Едамаме, мандарини й хлібці',8,1,'Без нагріву',1,{eda:35,man:180,rc:35,soy:350});
+set('soygran','Гранола з Alpro Soya',1,1,'Без нагріву',1,{gran:100,soy:130});
 set('old','Гранола з Alpro Coconut',1,1,'Без нагріву',1,{gran:100,coco:130});
 set('shake','Соєвий шейк і яблуко',0,2,'Шейкер',1,{iso:45,milk:350,apple:180});
 set('fruit','Хлібці з арахісовою пастою та яблуко',2,3,'Без нагріву',1,{pb:30,apple:180,crisp:35,soy:350});
@@ -89,7 +90,7 @@ set('quick','Смузі з насінням',0,5,'Блендер або виде
 set('wheyfree','Шейк із бананом та хлібцями',2,3,'Шейкер',0,{bio:45,pb:30,ban:130,rc:35});
 set('nuts','Арахісові хлібці й мандарини',8,2,'Із запасу',0,{rc:40,pb:25,man:150,eda:20});
 set('grab','Два кишенькові сендвічі',5,3,'Без нагріву',1,{bread:120,tofu:120,cab:60,paste:20});
-set('roll','Тортильї з тофу й перцем',4,4,'Бутербродниця або холодні',1,{wrap:125,tofu:180,pep:100,cab:70,lemon:10});
+set('roll','Тортильї з тофу й перцем',4,4,'Бутербродниця або холодні',1,{wrap:125,tofu:180,pep:100,cab:70,lemon:5});
 set('vanilla','Рисова каша з яблуком',1,4,'Термопот',3,{rp:50,iso:30,pb:20,apple:150});
 set('pack','Гранола, едамаме й мандарини',8,2,'Із запасу',0,{gran:50,eda:40,man:180});
 set('trail','Шейк із пастою та бананом',2,3,'Шейкер',0,{bio:45,pb:25,ban:120});
@@ -122,6 +123,7 @@ shelf:['Відкрий банку готової квасолі. Злий рід
 shelfpea:['Запар кускус під кришкою за інструкцією на пачці, приблизно 65–80 мл окропу на 5–8 хв.','Злий рідину з цілої банки нуту, промий. Додай до крупи разом із нарізаними овочами, олією та лимоном. Їж одразу.'],
 flask:['Візьми 95–115 мл окропу або кількість з пачки. Запар дрібний кускус під кришкою 5–8 хв.','Відкрий цілий брикет тофу тривалого зберігання. Змішай із крупою, шматочками перцю й помідора, додай лимонний сік та спеції.'],
 eddy:['Відсип сухе едамаме та хлібці в бокс. Мандарини поклади цілими. Збовтай соєвий напій і налий у склянку.'],
+soygran:['Додай 130 мл соєвого напою без цукру до 100 г граноли перед їжею. Якщо вдома є кокосовий напій, у замінах можна вибрати гранолу з Alpro Coconut.'],
 old:['Зваж 100 г шоколадної граноли й долий 130 мл кокосового напою безпосередньо перед їжею.'],
 shake:['Збовтай вівсяний напій і порошок у шейкері до однорідності. За потреби розведи водою. Яблуко з’їж окремо.'],
 fruit:['Намасти хлібці арахісовою пастою й наріж зверху яблуко. До них випий соєвий напій.'],
@@ -145,9 +147,9 @@ const weekday=['Понеділок','Вівторок','Середа','Четв�
 const modes=['Є світло','Без світла · є холод','Лише термопот','Без холоду й нагріву','Аврал · без готування'];
 const acts=['Звичайний день','Силове','Довге катання'],actsShort=['Відпочинок','Силове','Катання'];
 const slots=['Сніданок','Обід','Перекус','Вечеря','На тренування'];
-const opts=['smooth grano toast hot store wheyfree','box grech spuds burr lavsh sand clubs taco beanbox salad roll long tempe shelf shelfpea flask','eddy old shake fruit ready cold plus spread quick nuts grab vanilla pack trail snacksoy','mini big'];
+const opts=['smooth grano toast hot store wheyfree','box grech spuds burr lavsh sand clubs taco beanbox salad roll long tempe shelf shelfpea flask','eddy soygran old shake fruit ready cold plus spread quick nuts grab vanilla pack trail snacksoy','mini big'];
 const plans=[
-['smooth box eddy sand','smooth box old lavsh','toast grech old taco','grano grech spread burr','grano spuds plus taco','store beanbox quick burr','grano spuds shake salad'],
+['smooth box eddy sand','smooth box soygran lavsh','toast grech soygran taco','grano grech spread burr','grano spuds plus taco','store beanbox quick burr','grano spuds shake salad'],
 ['grano burr cold sand','grano salad trail taco','toast roll old salad','grano clubs ready salad','grano lavsh ready roll','toast burr old sand','grano roll cold salad'],
 ['hot flask ready shelf','store flask trail shelfpea','hot flask pack shelf','store flask trail shelfpea','hot flask ready shelf','store flask trail shelfpea','hot flask pack shelf'],
 ['wheyfree long ready shelf','store tempe trail shelf','wheyfree long ready shelf','store tempe trail shelf','wheyfree long ready shelf','store tempe trail shelf','wheyfree long ready shelf']
@@ -167,6 +169,6 @@ function meals(d,mode=state.mode[d],act=state.act[d],presets=false){
 function recipe(key,iso=state.iso){let r=base[key],ing={...r.ing};if(iso&&ing.bio){ing.iso=ing.bio;delete ing.bio}return {...r,ing,n:nutrition(ing)}}
 function goal(d){let [e,p,f,c]=state.goal,a=state.act[d];return [e+[0,200,450][a],p,f,c+[0,50,110][a]]}
 function calc(arr){return total(arr.map(o=>recipe(o.key).n))}
-function items(arr){let a={};for(let o of arr)for(let [k,v] of Object.entries(recipe(o.key).ing))a[k]=(a[k]||0)+v;return a}
+function items(arr,iso=state.iso){let a={};for(let o of arr)for(let [k,v] of Object.entries(recipe(o.key,iso).ing))a[k]=(a[k]||0)+v;return a}
 function ca(arr){return Object.entries(items(arr)).reduce((v,[k,g])=>v+g*foods[k].ca/100,0)}
 function choices(j,m){return opts[[0,1,2,1,3,2][j]].split(' ').filter(k=>allow[m].includes(base[k].level))}

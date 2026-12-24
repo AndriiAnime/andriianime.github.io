@@ -12,7 +12,7 @@ const tabs=['Меню','Тиждень','Заготовки','Покупки','�
 const actIcons=['leaf','lift','ride'],modeIcons=['bolt','snow','cup','safe','clock'];
 let state=defaults(),tab=0,scope=0,local=true,flashTimer;
 try{let prev=JSON.parse(localStorage.getItem(keyStore));if(prev&&prev.goal)state={...state,...prev}}catch{local=false}
-function persist(){try{localStorage.setItem(keyStore,JSON.stringify(state))}catch{local=false}$('#save').textContent=local?'Зміни зберігаються в цьому браузері · Дані для 1 людини':'Браузер не дозволив зберегти вибір. Зміни діють до закриття сторінки.'}
+function persist(){try{localStorage.setItem(keyStore,JSON.stringify(state))}catch{local=false}$('#save').textContent=local?'Зміни зберігаються лише в цьому браузері · На 1 людину':'Браузер не дозволив зберегти вибір. Зміни діють до закриття сторінки.'}
 function flash(t){let z=$('#toast');z.textContent=t;z.classList.remove('no');clearTimeout(flashTimer);flashTimer=setTimeout(()=>z.classList.add('no'),2700)}
 function modal(title,content){pop.innerHTML=`<div class="between dialoghead"><h2>${title}</h2>${ib('close','data-x','Закрити')}</div><div class="inside">${content}</div>`;if(!pop.open)pop.showModal();pop.scrollTop=0}
 function intro(title,sub='',tools='',over=''){return `<div class="intro"><div>${over?`<div class="eyebrow">${over}</div>`:''}<h1>${title}</h1>${sub?`<p class="sub">${sub}</p>`:''}</div>${tools?`<div class="actions">${tools}</div>`:''}</div>`}
@@ -52,6 +52,7 @@ function week(){
 }
 function detail(key,idx,amount=1,iso=state.iso){
  let r=recipe(key,iso),arr=Object.entries(r.ing),toasts=['lavsh','burr','roll','sand','clubs','spread','toast'].includes(key),extra='';
+ if(r.ing.lemon)extra+='Сік додавай за смаком. Почни з чайної ложки на порцію. ';
  if(r.ing.berry)extra+='Час на картці передбачає вже підготовлену полуницю. Для заморожених імпортних ягід або якщо походження невідоме — прокип’яти 1 хв, охолоди. Дотримуйся вказівок пачки. ';
  if(toasts)extra+='Прес лише для рум’яної скоринки. Не перетискай замок. Вологі овочі краще зберігати окремо. ';
  if(r.ing.wrap)extra+='Якщо холодна тортилья тріскається, склади як тако. Звір веганську позначку на пачці. ';
@@ -105,55 +106,97 @@ function basket(){
  if(scope>=4)for(let k in data){if(foods[k].shop!==3)delete data[k];else data[k]*=scope===4?4:8}
  return data
 }
+// One shopping calculation for the editable list, the share link and print.
+const pantryName='Перевірити вдома';
+const pantry=new Set('tofu dog bio rice buck cous oil must ses chia poppy eda pb iso'.split(' '));
+const checkFirst=(k,period)=>pantry.has(k)&&(period<=2||period===6);
+const productName=k=>k==='lemon'?'Лимони':foods[k].name;
+const pasteAlternative=VEG+'pashtety-rastitelnye/pashtet-meksikanskij-vegetus-150g-622.html';
+function orderGroups(data=orderData,period=orderScope){
+ const list=[],stock=new Map();
+ for(const [store,section,ids] of groups){
+   const buy=[];
+   for(const k of ids.split(' ')){
+     if(!data[k])continue;
+     if(!checkFirst(k,period)){buy.push(k);continue}
+     const source=store==='Власний запас'?'Протеїн':store;
+     if(!stock.has(source))stock.set(source,[]);
+     stock.get(source).push(k)
+   }
+   if(buy.length)list.push([store,section,buy])
+ }
+ for(const [source,keys] of stock)list.push([pantryName,source,keys]);
+ return list
+}
+function purchaseUnit(k,n){
+ const f=foods[k];
+ if(k==='lemon')return Math.ceil(n/35)+' шт.';
+ if(weekly[k]===n&&gross[k])return gross[k];
+ if(f.pack){
+   const pack=k==='bean'||k==='pea'?'400 г':k==='oil'?'500 мл':f.pack===1000?(f.unit==='г'?'1 кг':'1 л'):fmt(f.pack)+' '+f.unit;
+   return Math.ceil(n/f.pack)+' × '+pack
+ }
+ const waste={ban:1.55,man:1.55,apple:1.12,pot:1.22,cuc:1.10,pep:1.30,cab:1.20,car:1.20,tom:1.08,bro:1.35};
+ if(waste[k]){
+   const weight=50*Math.ceil(n*waste[k]/50);
+   return '≈'+(weight>=1000?fmt(weight/1000,2)+' кг':fmt(weight)+' г')
+ }
+ return fmt(n,1)+' '+f.unit
+}
+function amountFor(k,n=orderData[k],period=orderScope){
+ const net=fmt(n,1)+' '+foods[k].unit,pack=purchaseUnit(k,n);
+ const check=checkFirst(k,period);
+ const hints={bean:'без рідини',pea:'без рідини',lemon:'соку, додавай за смаком',ban:'без шкірки',man:'без шкірки',bro:'суцвіть',wrap:'· звір позначку Vegan',lav:'· перевір склад'};
+ const notes=[];
+ if(check){
+   if(k==='must')notes.push('За бажанням');
+   else if(k==='tofu'||k==='dog')notes.push('Спершу використай наявний запас');
+   else if(pack!==net)notes.push('Якщо закінчується, '+pack);
+ }else if(pack!==net)notes.push(('Потрібно '+net+' '+(hints[k]||'')).trim());
+ if(k==='ban'&&n>=1300)notes.push('Частину візьми зеленуватими');
+ if(k==='lemon'&&n===90)notes.push('5–8 г на порцію');
+ return {title:productName(k),label:check?net:pack,hint:notes.join(' · '),net,pack,check}
+}
 function need(k,v){
- let f=foods[k],have=state.stock[k]||0,n=Math.max(0,v-have),c=f.pack?Math.ceil(n/f.pack):0,desc='';
- if(n>0&&f.pack)desc=c+(k==='bean'||k==='pea'?' бан. × 400 г':k==='oil'?' пл. × 500 мл':` уп. × ${fmt(f.pack)} ${f.unit}`);
- if(n>0&&k==='ban')desc='≈'+Math.ceil(n/115)+' середніх шт.';
- if(n>0&&k==='lemon')desc='≈'+Math.ceil(n/35)+' шт.';
- if(n>0&&k==='man')desc='≈'+Math.ceil(n/75)+' шт.';
- if(n>0&&k==='apple')desc='≈'+Math.ceil(n/160)+' шт.';
- return {n,desc,txt:n>0?fmt(n,1)+' '+f.unit:'Вистачає'}
+ const n=Math.max(0,Math.round((v-(state.stock[k]||0))*10)/10);
+ if(!n)return {n,txt:'Вистачає',desc:''};
+ const a=amountFor(k,n,scope);
+ return {n,txt:a.label,desc:a.check?(a.hint||'Перевір запас'):a.net!==a.label?(k==='lemon'?a.net+' соку':a.net+' нетто'):''}
 }
 function shopout(k,v){let x=need(k,v);return `<b>${x.txt}</b><span class="minor">${x.desc}</span>`}
+function remainder(){
+ const entries=Object.entries(basket()).map(([k,v])=>[k,need(k,v).n]).filter(([k,v])=>v>0&&!state.checks[scope+'-'+k]);
+ return Object.fromEntries(entries)
+}
+function shoppingText(data,period,title,checks={}){
+ return ['Список покупок · '+title,...orderGroups(data,period).map(([shop,section,keys])=>{
+   let lines=keys.filter(k=>!checks[k]).map(k=>{let a=amountFor(k,data[k],period);return '• '+a.title+' — '+a.label+(a.hint?' ('+a.hint+')':'')});
+   return lines.length?[shop+(section?' · '+section:''),...lines].join('\n'):''
+ }).filter(Boolean)].join('\n\n')
+}
+function summaryText(){return shoppingText(remainder(),scope,scopeLabels[scope])}
+function orderText(buyOnly=false){
+ const data=buyOnly?Object.fromEntries(Object.entries(orderData).filter(([k])=>!checkFirst(k,orderScope))):orderData;
+ if(!Object.keys(data).some(k=>!orderChecks[k]))return '';
+ return shoppingText(data,orderScope,orderTitle(),orderChecks)
+}
+
 function shop(){
  let data=basket(),daysel=scope===1?weekday[state.d]:scope===2?weekday[state.d]+' + '+weekday[(state.d+1)%7]:'';
- let group=shops.map((name,i)=>{let keys=Object.keys(data).filter(k=>foods[k].shop===i).sort((a,b)=>foods[a].name.localeCompare(foods[b].name,'uk'));if(!keys.length)return '';
- return `<section class="block"><div class="between"><h2>${link(shopUrl[i],name)}</h2><span class="tag">${keys.length} поз.</span></div>${keys.map(k=>{let f=foods[k],v=data[k];return `<div class="shoprow"><label class="check"><input type="checkbox" data-tick="${scope}-${k}" ${state.checks[scope+'-'+k]?'checked':''}><span><span class="label">${link(f.link,f.name)}</span>${f.note?`<span class="minor" style="display:block">${f.note}</span>`:''}</span></label><div><span class="minor">За меню</span><b>${fmt(v,1)} ${f.unit}</b></div><label class="field"><span class="minor">Є, ${f.unit}</span><input aria-label="Є вдома · ${f.name}" type="number" step="any" min="0" inputmode="decimal" placeholder="0" data-stock="${k}" value="${state.stock[k]||''}"></label><div><span class="minor">Докупити</span><div id="buy-${k}">${shopout(k,v)}</div></div></div>`}).join('')}</section>`}).join('');
- return intro('Список покупок','Вкажи, скільки вже є вдома. Список відніме цей запас від потреби. Назви продуктів відкривають відповідні картки магазинів.')+`<div class="stack"><div class="between actions">${sel('scope','Період покупок',scopeLabels,scope,'bag')}<div class="actions">${btn('Посилання на список','data-linklist','copy','primary')}${btn('Копіювати текст','data-copy')}${btn('Друк','data-print','print')}</div></div>
+ let sections=orderGroups(data,scope);
+ let group=[...new Set(sections.map(row=>row[0]))].map(name=>{
+ let i=shops.indexOf(name),keys=sections.filter(row=>row[0]===name).flatMap(row=>row[2]);
+ return `<section class="block"><div class="between"><h2>${link(shopUrl[i],name)}</h2><span class="tag">${keys.length} поз.</span></div>${name===pantryName?'<p class="small">Тут указано потребу за меню. Познач усе, чого вистачає, або впиши точний залишок.</p>':''}${keys.map(k=>{let f=foods[k],v=data[k];return `<div class="shoprow"><label class="check"><input type="checkbox" data-tick="${scope}-${k}" ${state.checks[scope+'-'+k]?'checked':''}><span><span class="label">${link(f.link,k==='lemon'?'Лимони для соку':f.name)}</span>${name===pantryName?`<span class="minor" style="display:block">${shops[f.shop]}</span>`:''}${f.note?`<span class="minor" style="display:block">${f.note}</span>`:''}</span></label><div><span class="minor">За меню</span><b>${fmt(v,1)} ${f.unit}</b></div><label class="field"><span class="minor">Є, ${f.unit}</span><input aria-label="Є вдома · ${f.name}" type="number" step="any" min="0" inputmode="decimal" placeholder="—" data-stock="${k}" value="${state.stock[k]||''}"></label><div><span class="minor">${name===pantryName?'Бракує':'Докупити'}</span><div id="buy-${k}">${shopout(k,v)}</div></div></div>`}).join('')}</section>`}).join('');
+ return intro('Список покупок','Введи залишки вдома, щоб відняти їх від потреби. Для лимонів вкажи грами соку. Назви продуктів відкривають магазини.')+`<div class="stack"><div class="between actions">${sel('scope','Період покупок',scopeLabels,scope,'bag')}<div class="actions">${btn('Посилання на список','data-linklist','copy','primary')}${btn('Копіювати текст','data-copy')}${btn('Друк','data-print','print')}</div></div>
  <p class="small">Посилання містить лише потрібні продукти й кількості. Враховано залишки вдома. Позначені позиції пропускаються. Після змін скопіюй нове посилання.</p>
  <div class="printonly">${scopeLabels[scope]}</div>${daysel?`<h2>${daysel}</h2>`:''}
  ${scope===3?`<div class="notice"><b>Окремий резерв на два звичайні дні.</b> Це готові меню понеділка й вівторка без нагріву і холодильника, без спортивних перекусів. Цілі фрукти, свіжі овочі та хліб докупи ближче до дня. Заздалегідь запасись питною водою та відкривачкою. Цей набір не додається автоматично до тижня.</div>`:scope>=4?`<div class="notice">Обсяг вибраного тижня × ${scope===4?4:8}. Враховано лише позиції GymBeam. Для довгого запасу орієнтуйся на строки придатності. Продукти на випадок блекауту переглянь окремо.</div>`:`<div class="notice">Перед замовленням перевір запас тофу й Hot-Dog. За основу взято звичайний пресований Vegetus. Вказуй лише ту частину запасу, яку безпечно використати.</div>`}
  ${group||'<p>На цей період товари не потрібні.</p>'}
  <div class="block"><h3>Що варто тримати на полиці</h3><p>Для щомісячного замовлення спершу перевір залишок ${link(foods.iso.link,'ізоляту')}, ${link(foods.gran.link,'граноли')} та ${link(foods.pb.link,'арахісової пасти')}. Для резерву особливо зручні ${link(foods.eto.link,'натуральний тофу по 200 г')}, ${link(foods.eda.link,'едамаме')} і ${link(foods.rp.link,'рисова каша')}. Не покладайся на кімнатне зберігання, якщо на твоїй пачці вказаний холодильник.</p>
  <p>У Пан-і-Веган є ${link(foods.paste.link,'мексиканський паштет')}. Якщо потрібна тільки одна баночка, зручніше додати ${link(VEG+'pashtety-rastitelnye/pashtet-meksikanskij-vegetus-150g-622.html','той самий паштет до Vegetus')}. До тофу підійдуть паприка, чорний перець, зіра, сушений часник. Сейтан і хліб уже солоні.</p>
- <p class="small">Усі ваги нетто. Для фруктів, броколі й картоплі заклади запас на очищення. Пачки округлено вгору за загальною вагою. Деякі продукти доведеться брати меншими порціями через строки після відкриття. Асортимент «Сільпо» залежить від адреси. На етикетці звіряй рослинний склад і БЖВ конкретної партії.</p></div>
+ <p class="small">У колонці «За меню» вказана чиста вага. Для замовлення враховано очищення овочів і фруктів та розмір пачок. Деякі продукти доведеться брати меншими порціями через строки після відкриття. Асортимент «Сільпо» залежить від адреси. На етикетці звіряй рослинний склад і БЖВ конкретної партії.</p></div>
  <div class="buttons">${btn('Зняти позначки списку','data-clearchecks')}${btn('Очистити залишки','data-clearstock')}</div></div>`
 }
-function summaryText(){let data=basket();return [scopeLabels[scope],...shops.map((s,i)=>{let l=Object.keys(data).filter(k=>foods[k].shop===i&&!state.checks[scope+'-'+k]&&need(k,data[k]).n>0).map(k=>{let x=need(k,data[k]);return '• '+foods[k].name+' — '+x.txt+(x.desc?' ('+x.desc+')':'')});return l.length?[s,...l].join('\n'):''}).filter(Boolean)].join('\n\n')}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 function settings(){modal('Цілі та етикетки',`<form id="goalForm"><p class="small">Це цілі для звичайного дня. Силове додає 200 ккал і 50 г вуглеводів, тривале катання — 450 ккал і 110 г. Зміна цілей оновлює порівняння та порядок замін. Самі порції змінюються через меню.</p>
  <div class="inputs">${['Енергія, ккал','Білки, г','Жири, г','Вуглеводи, г'].map((x,i)=>`<label class="field">${x}<input type="number" required min="1" max="${i?1500:12000}" name="goal${i}" value="${state.goal[i]}"></label>`).join('')}</div>
@@ -180,13 +223,15 @@ const info=`<h3 style="margin-top:0">Меню та порції</h3><p>Кало�
  </ul><p class="small">Посилання на товари відкривають сайти магазинів. Налаштування й позначки зберігаються лише в цьому браузері.</p>`;
 function applyLabels(){foods.tofu.n=state.custom.tofu||[145.4,15,8.6,2];for(let k of ['choc','milk'])foods[k].ca=state.custom[k]||0}
 const routes=['menu','week','prep','shopping','recipes','order'];
-const weekly={bio:135,milk:746,berry:150,ses:38,poppy:18,chia:15,ban:1710,rc:310,rice:190,tofu:1830,bro:400,oil:57,must:2,lemon:170,eda:35,man:180,soy:2250,bread:440,paste:50,cuc:580,pep:340,gran:590,coco:260,lav:110,dog:280,cab:540,apri:150,pb:35,iso:105,buck:200,car:240,wrap:500,bean:400,tom:690,pot:800,choc:250,cous:75,pea:240,apple:180};
-const gross={ban:'≈2,6 кг',man:'≈300 г',apple:'1 велике',lemon:'5–6 шт.',pot:'≈1 кг',bro:'500–600 г',tom:'≈750 г',cuc:'≈650 г',pep:'≈450 г',cab:'≈650 г',car:'≈300 г',bread:'500 г',apri:'150 г'};
+// The shareable base week always follows the default recipes, even on a customized device.
+const weekly=items(defaults().act.flatMap((activity,d)=>meals(d,0,activity,true)),false);
+const gross={ban:'≈2,6 кг',man:'≈300 г',apple:'1 велике',pot:'≈1 кг',bro:'500–600 г',tom:'≈750 г',cuc:'≈650 г',pep:'≈450 г',cab:'≈650 г',car:'≈300 г',bread:'500 г',apri:'150 г'};
 const groups=[
  ['Сільпо','Фрукти й овочі','ban man apple lemon berry pot bro tom cuc pep cab car'],
  ['Сільпо','Хліб і консерви','bread wrap lav rc crisp bean pea'],
  ['Сільпо','Рослинні напої','soy coco choc'],
- ['Сільпо','Крупи та інші запаси','rice buck cous oil must ses chia poppy apri'],
+ ['Сільпо','Сухофрукти','apri'],
+ ['Сільпо','Крупи й добавки до страв','rice buck cous oil must ses chia poppy'],
  ['Vegetus','','milk tofu dog'],
  ['Пан-і-Веган','','paste'],
  ['GymBeam','','gran iso eda pb rp eto tem'],
@@ -201,7 +246,7 @@ function catalog(){
 function dishPath(key,n=Number(pop.querySelector('[data-count].on')?.dataset.count||1)){return 'recipe/'+key+(n>1?'/'+n:'')+(pop.querySelector('[data-dish]')?.dataset.iso==='1'?'/iso':'')}
 function readDish(path){let m=path.match(/^recipe\/([a-z]+)(?:\/([123]))?(\/iso)?$/);return m&&Object.hasOwn(base,m[1])?{key:m[1],n:+m[2]||1,iso:!!m[3]}:null}
 function shoppingPath(){
- const entries=Object.entries(basket()).map(([k,v])=>[k,Math.round(need(k,v).n*10)/10]).filter(([k,v])=>v>0&&!state.checks[scope+'-'+k]);
+ const entries=Object.entries(remainder());
  if(!entries.length)return '';
  if(scope===0&&entries.length===Object.keys(weekly).length&&entries.every(([k,v])=>weekly[k]===v))return 'order';
  return 'order/'+scope+'/'+entries.map(([k,v])=>k+'-'+v).join('_')
@@ -252,34 +297,9 @@ async function copyText(text,b,isLink=false){
  }
 }
 function copyLink(b,path){return copyText(new URL('#'+path,location.href).href,b,true)}
-function orderGroups(){
- return groups.map(([shop,section,keys])=>[shop,section,keys.split(' ').filter(k=>orderData[k])]).filter(a=>a[2].length)
-}
-function amountFor(k){
- const n=orderData[k],f=foods[k],net=fmt(n,1)+' '+f.unit,check=['tofu','dog','bio'].includes(k);
- let label=net;
- if(gross[k]&&weekly[k]===n)label=gross[k];
- else if(f.pack){
-   const pack=k==='bean'||k==='pea'?'400 г':k==='oil'?'500 мл':f.pack===1000?(f.unit==='г'?'1 кг':'1 л'):fmt(f.pack)+' '+f.unit;
-   label=Math.ceil(n/f.pack)+' × '+pack
- }else if(k==='lemon')label='≈'+Math.ceil(n/35)+' шт.';
- else if(k==='ban'||k==='man')label='≈'+fmt(Math.ceil(n*1.55/50)*50)+' г';
- else if(['pot','cuc','pep','cab','car','tom','bro','apple'].includes(k))label='≈'+fmt(Math.ceil(n*(k==='bro'?1.35:1.15)/50)*50)+' г';
- if(check&&orderData===weekly)label=net;
- let title=k==='lemon'?'Лимони для соку':f.name;
- const hints={bean:'без рідини',pea:'без рідини',lemon:'соку',ban:'без шкірки',man:'без шкірки',bro:'суцвіть',wrap:'· звір позначку Vegan',lav:'· перевір склад'};
- let hint=(check?'Спершу перевір запас · ':'')+(label===net?'':'Потрібно '+net)+(hints[k]?' '+hints[k]:'');
- return {title,label,hint:hint.replace(/ · $/,'').trim()}
-}
 function orderTitle(){
  if(!sourceDish)return orderData===weekly?'На 7 днів · 1 людина':scopeLabels[orderScope];
  const {key,n}=readDish(sourceDish);return base[key].title+' · '+n+(n===1?' порція':' порції')
-}
-function orderText(){
- return ['Список покупок · '+orderTitle(),...orderGroups().map(([shop,section,keys])=>{
-   let lines=keys.filter(k=>!orderChecks[k]).map(k=>{let a=amountFor(k);return '• '+a.title+' — '+a.label+(a.hint?' ('+a.hint+')':'')});
-   return lines.length?[shop+(section?' · '+section:''),...lines].join('\n'):''
- }).filter(Boolean)].join('\n\n')
 }
 function saveOrder(){try{localStorage.setItem(orderId,JSON.stringify(orderChecks))}catch{flash('Позначки доступні лише до закриття сторінки')}}
 function progress(){let keys=Object.keys(orderData);return 'Позначено '+keys.filter(k=>orderChecks[k]).length+' із '+keys.length}
@@ -287,13 +307,17 @@ function updateProgress(){$('#progress').textContent=progress()}
 function order(){
  if(!orderData)return intro('Неповне посилання','Попроси надіслати посилання ще раз. Список не завантажився.');
  let list=orderGroups(),stores=[...new Set(list.map(a=>a[0]))];
- return intro('Список покупок','Натисни назву, щоб відкрити товар. Позначай те, що вже є вдома або додано до кошика.',btn('Скопіювати посилання','data-copyorder','copy','primary'),orderTitle())+
- `<div class="stack order"><div class="between actions"><b id="progress" aria-live="polite">${progress()}</b><div class="actions">${btn('Копіювати решту','data-ordertext','copy')}${btn('Друк / PDF','data-print','print')}</div></div>
- <div class="actions noPrint">${sourceDish?btn("До рецепта","data-backdish","leaf","on"):""}${stores.map((name,i)=>`<button class="btn" data-jump="${i}">${name}</button>`).join('')}</div>
- <div class="notice">${orderData.tofu||orderData.dog?'Тофу й сосиски докупи, тільки якщо їх бракує. ':''}Кількості для замовлення округлено до упаковок. Вага свіжих продуктів орієнтовна. Позначки зберігаються тільки в цьому браузері.</div>
- ${stores.map((name,i)=>`<section class="block store" id="store-${i}"><h2>${link(shopUrl[shops.indexOf(name)],name)}</h2>${list.filter(a=>a[0]===name).map(([,section,keys])=>`${section?`<h3>${section}</h3>`:''}${keys.map(k=>{
+ const all=Object.keys(orderData),stock=all.filter(k=>checkFirst(k,orderScope)).length;
+ const lead=stock?`<b>До замовлення · ${all.length-stock}</b><button class="plain" data-jump="${stores.indexOf(pantryName)}">Перевірити вдома · ${stock} ↓</button>`:'';
+ const tip=orderData===weekly?'Для граноли вистачить соєвого напою з цього списку. Паштет можна додати до замовлення Vegetus, щоб не платити за окрему доставку.':'Вага свіжих продуктів орієнтовна. Пачки округлено вгору.';
+ const pantryTip='Порівняй кількість праворуч із запасом. Замовляй лише те, чого бракує.';
+ return intro('Список покупок','Натисни назву товару, щоб відкрити його в магазині. Позначай те, що вже є або додано до кошика.',btn('Скопіювати посилання','data-copyorder','copy','primary'),orderTitle())+
+ `<div class="stack order"><div class="between actions"><b id="progress" aria-live="polite">${progress()}</b><div class="actions">${stock&&stock<all.length?btn('Копіювати лише покупки','data-buyonly','copy'):''}${btn('Копіювати решту','data-ordertext')}${btn('Друк / PDF','data-print','print')}</div></div>
+ <div class="actions noPrint">${sourceDish?btn("До рецепта","data-backdish","leaf","on"):""}${stores.map((name,i)=>name===pantryName?'':`<button class="btn" data-jump="${i}">${name}</button>`).join('')}</div>
+ <div class="notice summaryBuy">${lead?`<div class="splitBuy">${lead}</div>`:''}${tip}</div>
+ ${stores.map((name,i)=>`<section class="block store ${name===pantryName?'supplies':''}" id="store-${i}"><h2>${link(shopUrl[shops.indexOf(name)],name)}</h2>${name===pantryName?`<p class="small">${pantryTip}</p>`:''}${list.filter(a=>a[0]===name).map(([,section,keys])=>`${section?`<h3>${section}</h3>`:''}${keys.map(k=>{
   let f=foods[k],a=amountFor(k);
-  return `<div class="product"><label class="check"><input type="checkbox" aria-label="${a.title}" data-ordered="${k}" ${orderChecks[k]?'checked':''}></label><div>${link(f.link===shopUrl[f.shop]?'':f.link,a.title)}${a.hint?`<span class="minor">${a.hint}</span>`:''}</div><b>${a.label}</b></div>`
+  return `<div class="product"><label class="check"><input type="checkbox" aria-label="${a.title}" data-ordered="${k}" ${orderChecks[k]?'checked':''}></label><div>${link(f.link===shopUrl[f.shop]?'':f.link,a.title)}${a.hint?`<span class="minor">${a.hint}</span>`:''}${k==='paste'?`<span class="minor">Або ${link(pasteAlternative,'додай до замовлення Vegetus')}</span>`:''}</div><b>${a.label}</b></div>`
  }).join('')}`).join('')}</section>`).join('')}
  <div class="actions">${btn('Зняти всі позначки','data-uncheck')}${btn('Усі рецепти','data-go="4"','leaf')}</div></div>`
 }
@@ -314,7 +338,7 @@ document.addEventListener('click',async e=>{
  if('dish'in x)return copyLink(b,dishPath(x.dish));
  if('linklist'in x){let path=shoppingPath();if(!path)return flash('Усі позиції вже є або позначені');return copyLink(b,path)}
  if('copyorder'in x)return copyLink(b,location.hash.slice(1));
- if('ordertext'in x)return copyText(orderText(),b);
+ if('ordertext'in x||'buyonly'in x){let t=orderText('buyonly'in x);return t?copyText(t,b):flash('Усі позиції вже позначено')}
  if('uncheck'in x){if(!confirm('Зняти всі позначки в цьому списку?'))return;orderChecks={};saveOrder();render();return}
  if('x'in x)return pop.close();
  if('print'in x)return window.print();
