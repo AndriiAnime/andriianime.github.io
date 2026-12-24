@@ -198,7 +198,7 @@ function catalog(){
  return intro('Усі страви','Відкрий рецепт, вибери кількість порцій і скопіюй посилання.',btn('Список покупок','data-go="3"','bag','primary'))+
  opts.map((keys,i)=>`<section class="cat"><h2>${category[i]}</h2><div class="dishgrid">${keys.split(' ').map(k=>{let r=recipe(k);return `<button class="choice" data-recipe="${k}">${fig(r.pic)}<span><b>${r.title}</b><span class="small">${r.time} хв · ${kinds[r.level]}</span>${nums(r.n)}</span></button>`}).join('')}</div></section>`).join('')
 }
-function dishPath(key){let n=Number(pop.querySelector('[data-count].on')?.dataset.count||1);return 'recipe/'+key+(n>1?'/'+n:'')+(pop.querySelector('[data-dish]')?.dataset.iso==='1'?'/iso':'')}
+function dishPath(key,n=Number(pop.querySelector('[data-count].on')?.dataset.count||1)){return 'recipe/'+key+(n>1?'/'+n:'')+(pop.querySelector('[data-dish]')?.dataset.iso==='1'?'/iso':'')}
 function readDish(path){let m=path.match(/^recipe\/([a-z]+)(?:\/([123]))?(\/iso)?$/);return m&&Object.hasOwn(base,m[1])?{key:m[1],n:+m[2]||1,iso:!!m[3]}:null}
 function shoppingPath(){
  const entries=Object.entries(basket()).map(([k,v])=>[k,Math.round(need(k,v).n*10)/10]).filter(([k,v])=>v>0&&!state.checks[scope+'-'+k]);
@@ -322,11 +322,17 @@ document.addEventListener('click',async e=>{
  if('restore'in x){let f=$('#goalForm');defaults().goal.forEach((v,i)=>f.elements['goal'+i].value=v);[145.4,15,8.6,2].forEach((v,i)=>f.elements['tofu'+i].value=v);f.elements.iso.checked=false;f.elements.choc.value='';f.elements.milk.value='';return}
  if('info'in x)return modal('Методика та джерела',info);
  if('safe'in x)return modal('Як зберігати їжу',safety);
- if('recipe'in x)return detail(x.recipe,Number(x.slot??-1));
- if('swap'in x)return swap(+x.swap);
+ if('recipe'in x){
+   detail(x.recipe,Number(x.slot??-1));
+   history.replaceState(null,'','#'+dishPath(x.recipe,1));
+   document.title=base[x.recipe].title+' · Зелена кухня';
+   return
+ }
+ if('swap'in x){leaveDish();return swap(+x.swap)}
  if('count'in x){let times=+x.count;
  let share=pop.querySelector('[data-dish]');if(share){restoreButton(share);pop.querySelector('.copyFallback')?.remove()}
- if(location.hash.startsWith('#recipe/')&&share)history.replaceState(null,'','#'+dishPath(share.dataset.dish));pop.querySelectorAll('[data-count]').forEach(a=>a.classList.toggle('on',a===b));pop.querySelectorAll('[data-amount]').forEach(a=>a.textContent=fmt(+a.dataset.amount*times,a.dataset.unit?1:0)+' '+(a.dataset.unit||''));let w=$('#batch');w.innerHTML=nums(w.dataset.val.split(',').map(v=>v*times),1);return}
+ if(location.hash.startsWith('#recipe/')&&share)history.replaceState(null,'','#'+dishPath(share.dataset.dish,times));
+ pop.querySelectorAll('[data-count]').forEach(a=>a.classList.toggle('on',a===b));pop.querySelectorAll('[data-amount]').forEach(a=>a.textContent=fmt(+a.dataset.amount*times,a.dataset.unit?1:0)+' '+(a.dataset.unit||''));let w=$('#batch');w.innerHTML=nums(w.dataset.val.split(',').map(v=>v*times),1);return}
  if('copy'in x){let t=summaryText();try{await navigator.clipboard.writeText(t);flash('Скопійовано без позначених позицій')}catch{modal('Список для копіювання','<textarea id="copyarea" style="width:100%;height:48vh;font:inherit"></textarea>');$('#copyarea').value=t;$('#copyarea').select()}return}
  if('pick'in x){if(+x.idx===5)state.boost[id]=x.pick;else{state.changes[id]??={};state.changes[id][x.idx]=x.pick}pop.close();flash('План і список покупок оновлено')}
  else if('remove'in x)delete state.boost[id];
@@ -350,6 +356,11 @@ document.addEventListener('input',e=>{let el=e.target,k=el.dataset.stock;if(!k)r
 document.addEventListener('change',e=>{let el=e.target;if(el.dataset.ordered){orderChecks[el.dataset.ordered]=el.checked;saveOrder();updateProgress();return}if(el.dataset.tick){state.checks[el.dataset.tick]=el.checked;persist();return}if(el.id==='act'){state.act[state.d]=+el.value;let ch=state.changes[state.d+'-'+state.mode[state.d]];if(ch)delete ch[4]}else if(el.id==='mode')state.mode[state.d]=+el.value;else if(el.id==='scope')scope=+el.value;else return;render()});
 document.addEventListener('submit',e=>{if(e.target.id!=='goalForm')return;e.preventDefault();let f=new FormData(e.target);state.goal=[0,1,2,3].map(i=>+f.get('goal'+i));state.iso=f.has('iso');state.custom={tofu:[0,1,2,3].map(i=>+f.get('tofu'+i)),milk:+f.get('milk'),choc:+f.get('choc')};pop.close();render();flash('Розрахунки оновлено')});
 window.addEventListener('hashchange',route);
-pop.addEventListener('close',()=>{if(!pop.open&&location.hash.startsWith('#recipe/')){history.replaceState(null,'','#recipes');document.title='Страви · Зелена кухня'}});
+function leaveDish(){
+ if(location.hash.startsWith('#recipe/')){
+  history.replaceState(null,'','#'+routes[tab]);document.title=tabs[tab]+' · Зелена кухня'
+ }
+}
+pop.addEventListener('close',()=>{if(!pop.open)leaveDish()});
 route();
 
