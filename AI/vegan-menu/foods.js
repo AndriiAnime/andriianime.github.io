@@ -6,10 +6,10 @@ function add(id,name,n,pack,link,shop=0,note='',unit='г',ca=0){foods[id]={name,
 add('tofu','Тофу Vegetus без добавок',[145.4,15,8.6,2],250,'tofu/-tofu-presovanij-bez-dobavok-vegetus-250g-2613.html',1,'Звичайний пресований або Mega Pack 1 кг. Готовий до споживання. Тільки з холодильника.');
 add('dog','Vegetus Hot-Dog B12',[211,21,12.4,3.1],280,'sosiski-i-sardelki/sejtan-kovbasnij-hot-dog-vegetus-280g-10412.html',1,'Зваж без оболонки. Після відкриття до 3 діб у холоді, якщо так вказано на твоїй пачці.');
 add('paste','Паштет Vegetus «Мексиканський»',[280,9.4,23.6,7.5],150,'naturalnyi-roslynnyi-pashtet-meksykanskyi-150-h-vegetus/',2,'Для сендвічів замість майонезу. Потребує холоду.');
-add('milk','Green Smile вівсяний 2,5% з кальцієм',[52.5,1,2.5,6.5],1000,'moloko/napij-ultrapasterizovanij-vivsyanij-zbagachenij-kalciyem-25-green-smile-1l-7812.html',1,'Класичний. Кількість кальцію у мг не врахована без підтвердження на пачці.','мл');
+add('milk','Green Smile вівсяний 2,5% з кальцієм',[52.5,1,2.5,6.5],1000,'moloko/napij-ultrapasterizovanij-vivsyanij-zbagachenij-kalciyem-25-green-smile-1l-7812.html',1,'Класичний збагачений напій. 120 мг кальцію на 100 мл.','мл',120);
 add('soy','Alpro Soya без цукру',[33,3.3,1.8,0],1000,'napii-alpro-soievyi-bez-tsukru-t-b-33529',0,'Збовтай перед наливанням. На 100 мл кальцію 120 мг. Відкритий пакет потребує холодильника.','мл',120);
-add('choc','Alpro Plant Protein Chocolate 250 мл',[75,6.2,3,5.2],250,'napii-soievyi-alpro-plant-protein-chocolate-959543',0,'Саме порційна упаковка 15 г білка. Для запасу перевір на ній діапазон +1…25 °C. Випий усю.','мл');
-add('bio','BioTechUSA Vegan Protein',[425,74,7.8,13],0,'',4,'45 г порошку дають 33,3 г білка. Якщо закінчився, у налаштуваннях заміни на GymBeam.');
+add('choc','Alpro Plant Protein Chocolate 250 мл',[75,6.2,3,5.2],250,'napii-soievyi-alpro-plant-protein-chocolate-959543',0,'Саме порційна упаковка 15 г білка. Для запасу перевір на ній діапазон +1…25 °C. Випий усю. Орієнтовно 300 мг кальцію в пачці за даними Alpro для ЄС.','мл',120);
+add('bio','BioTechUSA Vegan Protein',[425,74,7.8,13],0,'',4,'45 г порошку дають 33,3 г білка. Альтернатива для смузі та шейків.');
 add('iso','GymBeam Soy Isolate · ваніль',[384,87,.5,5.5],1000,'protein-soy-isolate-1000-g-gymbeam.html',3,'Ізолят, ваніль. На 45 г порошку близько 39 г білка. Вміст солі та КБЖВ залежать від смаку.');
 add('gran','GymBeam Protein Granola · шоколад',[411,21,15,46],300,'proteinovi-mjusli-z-shokoladom-gymbeam.html',3,'Веганська версія з шоколадом, 21 г білка на 100 г.');
 add('pb','Арахісова паста GymBeam 100%',[603,27,48,12],340,'arahisova-pasta-100-gymbeam.html',3,'Без цукру, тільки арахіс. Перемішай олію в банці.');
@@ -49,54 +49,53 @@ foods.ses.link=SIL+'kunzhut-povna-chasha-598660';foods.chia.link=SIL+'nasinnia-c
 add('apri','Курага',[272,5.2,0,65.9],0,'kuraga-37145',0,'Довідкова оцінка без цукру.');
 add('rc','Рисові хлібці «Премія»',[399,7.3,3.5,84],100,'khlibtsi-premiia-rysovi-729554');
 const base={};
-const set=(key,title,pic,time,method,level,ing)=>base[key]={key,title,pic,time,method,level,ing};
+const set=(key,title,time,method,level,ing)=>base[key]={key,title,time,method,level,ing};
 const smooth={bio:45,milk:132,berry:50,ses:6,poppy:6,chia:5};
-set('smooth','Полуничний смузі та банан',0,5,'Блендер або виделка',2,{...smooth,ban:130,rc:25});
-set('grano','Шоколадна гранола з бананом',1,2,'Без нагріву',1,{gran:100,soy:350,ban:100});
-set('toast','Тости з арахісом і шейк',2,4,'Холодні або з преса',1,{bread:100,pb:25,ban:120,iso:30,soy:250});
-set('hot','Рисовий крем із бананом',2,4,'Термопот',3,{rp:65,iso:35,pb:25,ban:130});
-set('store','Гранола та шоколадне Alpro',1,2,'Із запасу',0,{gran:90,choc:250,ban:100});
-set('box','Тофу, басматі й броколі',3,30,'Redmond + духовка',2,{rice:95,tofu:180,bro:200,oil:7,ses:5,must:1,lemon:8});
-set('grech','Гречка з тофу та морквою',3,25,'Redmond + духовка',2,{buck:100,tofu:180,car:120,cuc:100,oil:4,lemon:8,ses:5});
-set('spuds','Картопля з паприкою й тофу',3,35,'Духовка',2,{pot:400,tofu:180,pep:120,oil:10,cab:80,lemon:8});
-set('burr','Два буріто з тофу й квасолею',4,6,'Бутербродниця або холодні',1,{wrap:125,tofu:120,bean:100,cab:70,tom:80,lemon:5});
-set('lavsh','Лаваш із сейтаном і тофу',4,5,'Бутербродниця або холодний',1,{lav:110,dog:70,tofu:110,cab:80,cuc:80,paste:20});
-set('sand','Два сендвічі з тофу й паштетом',5,5,'Бутербродниця або холодні',1,{bread:140,tofu:150,paste:30,cuc:100,pep:100});
-set('clubs','Два сендвічі з Hot-Dog',5,5,'Бутербродниця або холодні',1,{bread:150,dog:70,tofu:100,tom:100,cab:70,man:150});
-set('taco','М’які тако з квасолею та сейтаном',6,6,'Без нагріву',1,{wrap:125,bean:100,dog:70,tom:100,cab:80,lemon:8});
-set('beanbox','Теплий кускус із нутом',7,10,'Термопот + холодильник',4,{cous:75,pea:120,tofu:100,tom:100,cuc:100,lemon:8,oil:8});
-set('salad','Нут із тофу та хрустким хлібом',7,5,'Без нагріву',1,{pea:120,tofu:130,bread:100,tom:130,cuc:100,lemon:8,oil:7});
-set('long','Буріто з цілою пачкою тофу',4,5,'Із запасу',0,{eto:200,wrap:125,pep:100,tom:100,lemon:8});
-set('tempe','Сендвічі з темпе та перцем',5,4,'Із запасу',0,{tem:175,bread:150,pep:100,tom:100,oil:5,lemon:5});
-set('shelf','Салат із цілою банкою квасолі',6,5,'Із запасу',0,{bean:200,crisp:65,pep:120,tom:120,oil:14,lemon:8});
-set('shelfpea','Кускус із цілою банкою нуту',7,10,'Термопот',3,{cous:65,pea:240,cuc:150,tom:100,lemon:8,oil:6});
-set('flask','Кускус із тофу та перцем',7,10,'Термопот',3,{cous:95,eto:200,pep:120,tom:120,lemon:8});
-set('eddy','Едамаме, мандарини й хлібці',8,1,'Без нагріву',1,{eda:35,man:180,rc:35,soy:350});
-set('soygran','Гранола з Alpro Soya',1,1,'Без нагріву',1,{gran:100,soy:130});
-set('old','Гранола з Alpro Coconut',1,1,'Без нагріву',1,{gran:100,coco:130});
-set('shake','Соєвий шейк і яблуко',0,2,'Шейкер',1,{iso:45,milk:350,apple:180});
-set('fruit','Хлібці з арахісовою пастою та яблуко',2,3,'Без нагріву',1,{pb:30,apple:180,crisp:35,soy:350});
-set('cold','Шейк, хлібці та мандарини',8,2,'Шейкер',0,{iso:35,rc:35,man:180,pb:20});
-set('ready','Хрустке едамаме й шоколадне Alpro',8,1,'Із запасу',0,{eda:40,choc:250,man:180});
-set('mini','Банан і рисові хлібці',2,1,'На силове',0,{ban:130,rc:20});
-set('big','Банани, хлібці й курага',8,2,'На катання',0,{ban:180,rc:40,apri:50});
+set('smooth','Полуничний смузі та банан',5,'Блендер або виделка',2,{...smooth,ban:130,rc:25});
+set('grano','Шоколадна гранола з бананом',2,'Без нагріву',1,{gran:100,soy:350,ban:100});
+set('toast','Тости з арахісом і шейк',4,'Холодні або з преса',1,{bread:100,pb:25,ban:120,iso:30,soy:250});
+set('hot','Рисовий крем із бананом',4,'Термопот',3,{rp:65,iso:35,pb:25,ban:130});
+set('store','Гранола та шоколадне Alpro',2,'Із запасу',0,{gran:90,choc:250,ban:100});
+set('box','Тофу, басматі й броколі',30,'Redmond + духовка',2,{rice:95,tofu:180,bro:200,oil:7,ses:5,must:1,lemon:8});
+set('grech','Гречка з тофу та морквою',25,'Redmond + духовка',2,{buck:100,tofu:180,car:120,cuc:100,oil:4,lemon:8,ses:5});
+set('spuds','Картопля з паприкою й тофу',35,'Духовка',2,{pot:400,tofu:180,pep:120,oil:10,cab:80,lemon:8});
+set('burr','Два буріто з тофу й квасолею',6,'Бутербродниця або холодні',1,{wrap:125,tofu:120,bean:100,cab:70,tom:80,lemon:5});
+set('lavsh','Лаваш із сейтаном і тофу',5,'Бутербродниця або холодний',1,{lav:110,dog:70,tofu:110,cab:80,cuc:80,paste:20});
+set('sand','Два сендвічі з тофу й паштетом',5,'Бутербродниця або холодні',1,{bread:140,tofu:150,paste:30,cuc:100,pep:100});
+set('clubs','Два сендвічі з Hot-Dog',5,'Бутербродниця або холодні',1,{bread:150,dog:70,tofu:100,tom:100,cab:70,man:150});
+set('taco','М’які тако з квасолею та сейтаном',6,'Без нагріву',1,{wrap:125,bean:100,dog:70,tom:100,cab:80,lemon:8});
+set('beanbox','Теплий кускус із нутом',10,'Термопот + холодильник',4,{cous:75,pea:120,tofu:100,tom:100,cuc:100,lemon:8,oil:8});
+set('salad','Нут із тофу та хрустким хлібом',5,'Без нагріву',1,{pea:120,tofu:130,bread:100,tom:130,cuc:100,lemon:8,oil:7});
+set('long','Буріто з цілою пачкою тофу',5,'Із запасу',0,{eto:200,wrap:125,pep:100,tom:100,lemon:8});
+set('tempe','Сендвічі з темпе та перцем',4,'Із запасу',0,{tem:175,bread:150,pep:100,tom:100,oil:5,lemon:5});
+set('shelf','Салат із цілою банкою квасолі',5,'Із запасу',0,{bean:200,crisp:65,pep:120,tom:120,oil:14,lemon:8});
+set('shelfpea','Кускус із цілою банкою нуту',10,'Термопот',3,{cous:65,pea:240,cuc:150,tom:100,lemon:8,oil:6});
+set('flask','Кускус із тофу та перцем',10,'Термопот',3,{cous:95,eto:200,pep:120,tom:120,lemon:8});
+set('eddy','Едамаме, мандарини й хлібці',1,'Без нагріву',1,{eda:35,man:180,rc:35,soy:350});
+set('soygran','Гранола з Alpro Soya',1,'Без нагріву',1,{gran:100,soy:130});
+set('old','Гранола з Alpro Coconut',1,'Без нагріву',1,{gran:100,coco:130});
+set('shake','Соєвий шейк і яблуко',2,'Шейкер',1,{iso:45,milk:350,apple:180});
+set('fruit','Хлібці з арахісовою пастою та яблуко',3,'Без нагріву',1,{pb:30,apple:180,crisp:35,soy:350});
+set('cold','Шейк, хлібці та мандарини',2,'Шейкер',0,{iso:35,rc:35,man:180,pb:20});
+set('ready','Хрустке едамаме й шоколадне Alpro',1,'Із запасу',0,{eda:40,choc:250,man:180});
+set('mini','Банан і рисові хлібці',1,'На силове',0,{ban:130,rc:20});
+set('big','Банани, хлібці й курага',2,'На катання',0,{ban:180,rc:40,apri:50});
 const nutrition=(ing)=>Object.entries(ing).reduce((a,[k,g])=>a.map((v,i)=>v+foods[k].n[i]*g/100),[0,0,0,0]);
 const total=arr=>arr.reduce((a,x)=>a.map((v,i)=>v+x[i]),[0,0,0,0]);
 
 foods.poppy.link=SIL+'mak-santa-vita-915004';
-set('plus','Соєвий шейк і рисові хлібці',8,2,'Шейкер',1,{iso:30,soy:300,rc:35,pb:10});
-set('spread','Два тости із сейтаном',5,4,'Бутербродниця або холодні',1,{bread:100,dog:70,tom:100,soy:300});
-set('quick','Смузі з насінням',0,5,'Блендер або виделка',2,smooth);
-set('wheyfree','Шейк із бананом та хлібцями',2,3,'Шейкер',0,{bio:45,pb:30,ban:130,rc:35});
-set('nuts','Арахісові хлібці й мандарини',8,2,'Із запасу',0,{rc:40,pb:25,man:150,eda:20});
-set('grab','Два кишенькові сендвічі',5,3,'Без нагріву',1,{bread:120,tofu:120,cab:60,paste:20});
-set('roll','Тортильї з тофу й перцем',4,4,'Бутербродниця або холодні',1,{wrap:125,tofu:180,pep:100,cab:70,lemon:5});
-set('vanilla','Рисова каша з яблуком',1,4,'Термопот',3,{rp:50,iso:30,pb:20,apple:150});
-set('pack','Гранола, едамаме й мандарини',8,2,'Із запасу',0,{gran:50,eda:40,man:180});
-set('trail','Шейк із пастою та бананом',2,3,'Шейкер',0,{bio:45,pb:25,ban:120});
-set('snacksoy','Соєвий коктейль',0,2,'Шейкер',1,{iso:45,milk:350});
+set('plus','Соєвий шейк і рисові хлібці',2,'Шейкер',1,{iso:30,soy:300,rc:35,pb:10});
+set('spread','Два тости із сейтаном',4,'Бутербродниця або холодні',1,{bread:100,dog:70,tom:100,soy:300});
+set('quick','Смузі з насінням',5,'Блендер або виделка',2,smooth);
+set('wheyfree','Шейк із бананом та хлібцями',3,'Шейкер',0,{bio:45,pb:30,ban:130,rc:35});
+set('nuts','Арахісові хлібці й мандарини',2,'Із запасу',0,{rc:40,pb:25,man:150,eda:20});
+set('grab','Два кишенькові сендвічі',3,'Без нагріву',1,{bread:120,tofu:120,cab:60,paste:20});
+set('roll','Тортильї з тофу й перцем',4,'Бутербродниця або холодні',1,{wrap:125,tofu:180,pep:100,cab:70,lemon:5});
+set('vanilla','Рисова каша з яблуком',4,'Термопот',3,{rp:50,iso:30,pb:20,apple:150});
+set('pack','Гранола, едамаме й мандарини',2,'Із запасу',0,{gran:50,eda:40,man:180});
+set('trail','Шейк із пастою та бананом',3,'Шейкер',0,{bio:45,pb:25,ban:120});
+set('snacksoy','Соєвий коктейль',2,'Шейкер',1,{iso:45,milk:350});
 
-Object.entries({grech:9,spuds:10,hot:11,lavsh:12,shake:13,fruit:14,cold:14,mini:15,big:15,spread:16,ready:17,snacksoy:13,trail:13,vanilla:11,plus:14,clubs:16,shelf:6}).forEach(([k,v])=>base[k].pic=v);
 base.lavsh.ing.tofu=120;base.beanbox.ing.tofu=110;base.long.ing.wrap=125;
 base.wheyfree.ing.rc=25;
 base.shelf.ing.oil=15;
@@ -157,7 +156,7 @@ const plans=[
 plans.push(['grano clubs plus burr','grano roll plus burr','grano taco plus clubs','grano burr plus roll','grano clubs plus burr','grano roll plus taco','grano burr plus roll']);
 const allow=[[0,1,2,3,4],[0,1],[0,3],[0],[0,1]];
 const kinds=['Без холоду','Потрібен холод','Електрика','Гаряча вода','Окріп і холод'];
-const defaults=()=>({d:0,mode:Array(7).fill(0),act:[1,2,1,2,1,2,0],changes:{},stock:{},checks:{},goal:[2500,150,80,295],iso:false,custom:{},boost:{}});
+const defaults=()=>({d:0,mode:Array(7).fill(0),act:[1,2,1,2,1,2,0],changes:{},stock:{},checks:{},goal:[2500,150,80,295],iso:true,drinkDefaults:1,custom:{},boost:{}});
 function meals(d,mode=state.mode[d],act=state.act[d],presets=false){
  let a=plans[mode][d].split(' ');
  if(act)a.push(act===1?'mini':'big');
@@ -170,5 +169,8 @@ function recipe(key,iso=state.iso){let r=base[key],ing={...r.ing};if(iso&&ing.bi
 function goal(d){let [e,p,f,c]=state.goal,a=state.act[d];return [e+[0,200,450][a],p,f,c+[0,50,110][a]]}
 function calc(arr){return total(arr.map(o=>recipe(o.key).n))}
 function items(arr,iso=state.iso){let a={};for(let o of arr)for(let [k,v] of Object.entries(recipe(o.key,iso).ing))a[k]=(a[k]||0)+v;return a}
-function ca(arr){return Object.entries(items(arr)).reduce((v,[k,g])=>v+g*foods[k].ca/100,0)}
+const drinkKeys=['milk','soy','coco','choc'];
+const standardCa=Object.freeze(Object.fromEntries(drinkKeys.map(k=>[k,foods[k].ca])));
+function drinkCalcium(ing){return drinkKeys.reduce((sum,k)=>sum+(ing[k]||0)*foods[k].ca/100,0)}
+function ca(arr){return drinkCalcium(items(arr))}
 function choices(j,m){return opts[[0,1,2,1,3,2][j]].split(' ').filter(k=>allow[m].includes(base[k].level))}

@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s),main=$('#main'),pop=$('#pop'),keyStore='zelena.menu.public.v1';
 const paths={clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l3 2',swap:'M3 7h17l-4-4M21 17H4l4 4',bolt:'M13 2 4 14h7l-1 8 10-13h-8z',down:'m6 9 6 6 6-6',lift:'M3 7v10M6 5v14M18 5v14M21 7v10M6 12h12',ride:'M3 14c2 3 15 3 18 0M5 10l7-6 7 6M8 19h.1M16 19h.1',leaf:'M20 3C9 3 4 7 4 13a7 7 0 0 0 7 7c6 0 10-7 9-17ZM3 21 15 9',settings:'M3 7h5m4 0h9M3 17h10m4 0h4M12 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0',print:'M6 9V3h12v6M6 18H3V9h18v9h-3M6 14h12v7H6z',close:'M6 6l12 12M18 6 6 18',bag:'M5 7h14l2 14H3zM9 9V6a3 3 0 0 1 6 0v3',snow:'M12 2v20M3 7l18 10M21 7 3 17M9 4l3 3 3-3M9 20l3-3 3 3',cup:'M3 9h14v7a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM17 11h2a3 3 0 1 1 0 6h-2M7 3v3m5-3v3',plus:'M4 12h16M12 4v16',copy:'M8 8h12v13H8zM4 16V3h12',safe:'M3 8h18l-1 12H4zM2 4h20v4H2zM10 12h4',save:'M12 3v12M7 10l5 5 5-5M4 16v5h16v-5'};
 const ic=k=>`<svg class="${k==='down'?'chev':''}" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
-const fig=x=>`<span class="pic ph${x>=9?2:1}" aria-hidden="true" style="background-position:${(x%3)*50}% ${Math.floor(x%9/3)*50}%"></span>`;
+const fig=key=>`<img class="pic" src="./img/${key}.webp" width="384" height="384" loading="lazy" decoding="async" alt="">`;
 const btn=(title,att,ico='',cls='')=>`<button class="btn ${cls}" ${att}>${ico?ic(ico):''}${title}</button>`;
 const ib=(name,attr,label,cls='')=>`<button class="icon ${cls}" ${attr} aria-label="${label}" title="${label}">${ic(name)}</button>`;
 const sel=(id,label,values,index,ico)=>`<label class="select">${ic(ico)}<select aria-label="${label}" id="${id}">${values.map((x,i)=>`<option value="${i}" ${index===i?'selected':''}>${x}</option>`).join('')}</select>${ic('down')}</label>`;
@@ -11,7 +11,16 @@ const nums=(n,prec=0)=>`<span class="nutrition"><b>${fmt(n[0])} ккал</b>${['
 const tabs=['Меню','Тиждень','Заготовки','Покупки','Страви'];
 const actIcons=['leaf','lift','ride'],modeIcons=['bolt','snow','cup','safe','clock'];
 let state=defaults(),tab=0,scope=0,local=true,flashTimer;
-try{let prev=JSON.parse(localStorage.getItem(keyStore));if(prev&&prev.goal)state={...state,...prev}}catch{local=false}
+try{let prev=JSON.parse(localStorage.getItem(keyStore));if(prev&&prev.goal){
+ state={...state,...prev};
+ // Older saves used unchecked as the default and zero for missing beverage labels.
+ if(!prev.drinkDefaults){
+   state.iso=true;
+   state.drinkDefaults=1;
+   state.custom={...prev.custom};
+   for(const k of drinkKeys)if(!state.custom[k])delete state.custom[k];
+ }
+}}catch{local=false}
 function persist(){try{localStorage.setItem(keyStore,JSON.stringify(state))}catch{local=false}$('#save').textContent=local?'Зміни зберігаються лише в цьому браузері · На 1 людину':'Браузер не дозволив зберегти вибір. Зміни діють до закриття сторінки.'}
 function flash(t){let z=$('#toast');z.textContent=t;z.classList.remove('no');clearTimeout(flashTimer);flashTimer=setTimeout(()=>z.classList.add('no'),2700)}
 function modal(title,content){pop.innerHTML=`<div class="between dialoghead"><h2>${title}</h2>${ib('close','data-x','Закрити')}</div><div class="inside">${content}</div>`;if(!pop.open)pop.showModal();pop.scrollTop=0}
@@ -22,11 +31,12 @@ function panel(d){
  return `<section class="panel"><div class="between head"><h2>${weekday[d]}</h2>${ib('settings','data-settings','Змінити цілі')}</div>
  <div class="kcal"><div class="ring" style="--angle:${Math.min(1,ratio)*360}deg"><b>${fmt(ratio*100)}%</b></div><div class="num"><strong>${fmt(n[0])}</strong><div class="small">із ${fmt(target[0])} ккал</div></div></div>
  ${['Білки','Жири','Вуглеводи'].map((t,i)=>`<div class="meter"><div class="between"><span class="small">${t}</span><b>${fmt(n[i+1],1)} <span class="small">/ ${target[i+1]} г</span></b></div><div class="track"><span style="width:${Math.min(100,100*n[i+1]/target[i+1])}%;--line:${['#d6f69f','#ffbb77','#83d7cf'][i]}"></span></div></div>`).join('')}
+ <div class="drinkCa"><span>Кальцій з напоїв</span><b>≈${fmt(ca(arr))} мг</b></div>
  <div class="fine">${miss>0?`До цілі бракує ${g(miss)} білка.${p<120?' Нижче мінімуму 120 г.':''}`:'Білка достатньо за планом.'} ${Math.abs(n[0]-target[0])<55?'Калорійність близька до цілі.':`Різниця ${sgn(n[0]-target[0])} ккал.`}</div></section>`
 }
-function row(o){let r=recipe(o.key);return `<article class="meal"><button class="mealopen" data-recipe="${o.key}" data-slot="${o.j}">${fig(r.pic)}<span class="crop"><span class="slot"><b>${o.j===5?'Додаткова порція':slots[o.j]}</b> · ${ic('clock')} ${r.time} хв</span><span class="mealname">${r.title}</span><span class="meta">${r.method}</span>${nums(r.n)}</span></button>${ib('swap',`data-swap="${o.j}"`,'Замінити страву')}</article>`}
+function row(o){let r=recipe(o.key);return `<article class="meal"><button class="mealopen" data-recipe="${o.key}" data-slot="${o.j}">${fig(r.key)}<span class="crop"><span class="slot"><b>${o.j===5?'Додаткова порція':slots[o.j]}</b> · ${ic('clock')} ${r.time} хв</span><span class="mealname">${r.title}</span><span class="meta">${r.method}</span>${nums(r.n)}</span></button>${ib('swap',`data-swap="${o.j}"`,'Замінити страву')}</article>`}
 function menu(){
- let d=state.d,m=state.mode[d],a=state.act[d],arr=meals(d),mg=ca(arr),id=d+'-'+m;
+ let d=state.d,m=state.mode[d],a=state.act[d],arr=meals(d),id=d+'-'+m;
  let tip=['','Використовуй лише продукти зі стабільною температурою до +4 °C. Якщо холод під сумнівом, обери термопот або меню без холоду й нагріву.','План без холодильника. Для кускусу потрібен окріп і крупа, яку виробник дозволяє запарювати. Якщо в термопоті лише тепла вода, вибери режим без нагріву.','План без холодильника, окропу й плити. Бери лише герметичні продукти, яким дозволена кімнатна температура, та цілі свіжі овочі. Відкриті швидкопсувні продукти з’їдай одразу.','На аврал є окреме коротке меню. Усі страви холодні, за день потрібно приблизно 15 хвилин на збірку. Зранку загорни порції окремо й поклади в холодильник до +4 °C. Щоб скоротити список покупок, цей режим можна застосувати на весь тиждень у вкладці «Тиждень».'][m];
  let cta=state.boost[id]?btn('Прибрати додаткову порцію','data-remove'):btn('Додати перекус','data-swap="5"','plus');
  return intro('Меню на тиждень','',btn(m===4?'Повернути звичайне меню':'Аврал на роботі','data-rush','clock'),'Рослинний раціон  /  7 днів')+days()+`<div class="grid main"><div class="stack meals"><div class="today">${sel('mode','Умови приготування',modes,m,modeIcons[m])}${sel('act','Навантаження',acts,a,actIcons[a])}</div><div class="printonly">${weekday[d]} · ${modes[m]} · ${acts[a]}</div>
@@ -34,7 +44,7 @@ function menu(){
  ${arr.map(row).join('')}<div class="between actions">${cta}<button class="plain" data-resetday>Відновити меню дня</button></div>
  <p class="small">Натисни на страву, щоб побачити вагу продуктів і рецепт. Кнопка ${ic('swap')} показує заміни та прогноз на день. На картках Б, Ж і В вказані в грамах.</p></div>
  <div class="stack side">${panel(d)}
- <div class="block"><h3>Рецепти</h3><p class="small">Вибери страву та кількість порцій, щоб скопіювати посилання на рецепт.</p><button class="plain" data-go="4">Усі страви →</button>${mg?`<p class="small">Кальцій із напоїв з відомим складом · ${fmt(mg)} мг за день</p>`:''}</div>
+ <div class="block"><h3>Рецепти</h3><p class="small">Вибери страву та кількість порцій, щоб скопіювати посилання на рецепт.</p><button class="plain" data-go="4">Усі страви →</button></div>
  <div class="block"><h3>Що підготувати</h3><p class="small">${prepLine(arr)}</p><div class="buttons">${btn('Заготовки','data-go="2"')}${btn('Покупки','data-go="3"','bag','primary')}</div></div>
  <button class="plain" data-safe>Коли холодильник без світла</button></div></div>`
 }
@@ -42,16 +52,16 @@ function prepLine(arr){let a=items(arr);return [a.rice&&`Зваж ${g(a.rice)} �
 function week(){
  let list=weekday.map((_,d)=>meals(d)),ns=list.map(calc),mean=total(ns).map(v=>v/7);
  return intro('План на 7 днів','Стартовий розклад умовний. Меню, навантаження й покупки змінюються окремо для кожного дня.',btn('Покупки на тиждень','data-weekshop','bag','primary'))+`<div class="stack">
- <div class="notice between actions"><b>У середньому за добу</b>${nums(mean,1)}</div>
+ <div class="notice between actions"><b>У середньому за добу</b>${nums(mean,1)}<span class="small">Кальцій з напоїв · ≈${fmt(list.reduce((s,a)=>s+ca(a),0)/list.length)} мг</span></div>
  <div class="controls noPrint">${sel('allmode','Умови для всього тижня',modes,state.mode[0],'bolt')}${btn('Застосувати на 7 днів','data-allmode')}${btn('Усі дні без тренувань','data-rest')}</div>
  ${list.map((arr,d)=>`<section class="block weekrow"><div><div class="eyebrow">${actsShort[state.act[d]]}</div><h3>${weekday[d]}</h3><p class="small tip">${modes[state.mode[d]]}</p></div>
  <div class="col">${arr.map(o=>`<div><span class="minor">${slots[o.j]||'Ще перекус'} · </span>${base[o.key].title}</div>`).join('')}</div>
- <div class="weeknumbers"><div class="numb">${fmt(ns[d][0])} <span class="small">ккал</span></div><span class="small">Б ${fmt(ns[d][1],1)} · Ж ${fmt(ns[d][2])} · В ${fmt(ns[d][3])}</span></div>
+ <div class="weeknumbers"><div class="numb">${fmt(ns[d][0])} <span class="small">ккал</span></div><span class="small">Б ${fmt(ns[d][1],1)} · Ж ${fmt(ns[d][2])} · В ${fmt(ns[d][3])}</span><div class="minor">Ca з напоїв · ≈${fmt(ca(arr))} мг</div></div>
  <div class="openweek">${btn('Обрати',`data-open="${d}"`)}</div></section>`).join('')}
  <div class="buttons">${btn('Відновити початковий план','data-resetweek')}${btn('Друк тижня','data-print','print')}</div></div>`
 }
 function detail(key,idx,amount=1,iso=state.iso){
- let r=recipe(key,iso),arr=Object.entries(r.ing),toasts=['lavsh','burr','roll','sand','clubs','spread','toast'].includes(key),extra='';
+ let r=recipe(key,iso),mg=drinkCalcium(r.ing),arr=Object.entries(r.ing),toasts=['lavsh','burr','roll','sand','clubs','spread','toast'].includes(key),extra='';
  if(r.ing.lemon)extra+='Сік додавай за смаком. Почни з чайної ложки на порцію. ';
  if(r.ing.berry)extra+='Час на картці передбачає вже підготовлену полуницю. Для заморожених імпортних ягід або якщо походження невідоме — прокип’яти 1 хв, охолоди. Дотримуйся вказівок пачки. ';
  if(toasts)extra+='Прес лише для рум’яної скоринки. Не перетискай замок. Вологі овочі краще зберігати окремо. ';
@@ -60,11 +70,11 @@ function detail(key,idx,amount=1,iso=state.iso){
  if(r.ing.rice)extra+='Охолоди рис у неглибокому боксі протягом години, з’їж до 24 годин. ';
  if(r.ing.dog)extra+='Зніми пластикову оболонку. Сосиска готова до споживання. ';
  if(r.ing.cous)extra+='Вода має бути достатньо гарячою за інструкцією. Якщо потрібно варити, обери страву без запарювання. ';
- modal(r.title,`<div class="detail">${fig(r.pic)}<div><span class="tag">${r.time} хв · ${kinds[r.level]}</span><p class="tip">${r.method}</p><p class="minor">На одну порцію</p>${nums(r.n,1)}</div></div>
- <div class="buttons shareActions">${btn('Скопіювати посилання',`data-dish="${key}" data-iso="${iso&&base[key].ing.bio?1:0}"`,'copy','primary')}${(idx>=0&&idx!==4)?btn('Замінити страву',`data-swap="${idx}"`,'swap'):''}</div>
+ modal(r.title,`<div class="detail">${fig(r.key)}<div><span class="tag">${r.time} хв · ${kinds[r.level]}</span><p class="tip">${r.method}</p><p class="minor">На одну порцію</p>${nums(r.n,1)}${mg>0?`<p class="small drinkUnit">Кальцій з напою · ≈${fmt(mg,1)} мг</p>`:""}</div></div>
+ <div class="buttons shareActions">${btn('Скопіювати посилання',`data-dish="${key}" data-iso="${base[key].ing.bio?(iso?1:0):''}"`,'copy','primary')}${(idx>=0&&idx!==4)?btn('Замінити страву',`data-swap="${idx}"`,'swap'):''}</div>
  <div class="between vspace"><h3 style="margin:0">Продукти</h3><div class="controls">${[1,2,3].map(i=>btn(i===1?'1 порція':i+' порції',`data-count="${i}"`,'',i===1?'on':'')).join('')}</div></div>
  <table><thead><tr><th>Де взяти</th><th class="right">Кількість</th><th class="right">ккал</th></tr></thead><tbody>${arr.map(([k,v])=>{let f=foods[k];return `<tr><td>${link(f.link,f.name)}<div class="minor">${shops[f.shop]}</div></td><td class="right" data-amount="${v}" data-unit="${f.unit}">${fmt(v,1)} ${f.unit}</td><td class="right" data-amount="${v*f.n[0]/100}">${fmt(v*f.n[0]/100)}</td></tr>`}).join('')}</tbody></table>
- <div class="notice tip" id="batch" data-val="${r.n.join(',')}">${nums(r.n,1)}</div><p class="minor tip">Множник змінює лише обсяг приготування. У меню залишається одна порція. Крупи зважуй сухими, бобові після зливання, фрукти без шкірки й кісточок, інші овочі до приготування.</p>
+ <div class="notice tip" id="batch" data-val="${r.n.join(',')}">${nums(r.n,1)}</div>${mg>0?`<div class="small tip">Кальцій з напою на вибрану кількість порцій · ≈<b data-amount="${mg}" data-unit="мг">${fmt(mg,1)} мг</b></div>`:""}<p class="minor tip">Множник змінює лише обсяг приготування. У меню залишається одна порція. Крупи зважуй сухими, бобові після зливання, фрукти без шкірки й кісточок, інші овочі до приготування.</p>
  ${['sand','burr','lavsh','clubs','taco','grab','long','roll','tempe'].includes(key)?`<p class="small tip"><b>Половина порції з усіма додатками</b></p>${nums(r.n.map(v=>v/2),1)}`:''}
  <div class="buttons">${btn("Покупки для цієї страви",`data-basketdish="${key}"`,"bag")}</div><h3>Як приготувати</h3><p class="minor">Кроки описано для однієї порції.</p><ol>${guide[key].map(t=>`<li>${t}</li>`).join('')}</ol>${extra?`<div class="notice warm">${extra}</div>`:''}<p class="minor tip">Зображення ілюстративне. Вода та дрібка сухих спецій у КБЖВ не враховані.</p>`)
  if(amount!==1)pop.querySelector(`[data-count="${amount}"]`).click();
@@ -72,7 +82,7 @@ function detail(key,idx,amount=1,iso=state.iso){
 function swap(j){
  let d=state.d,m=state.mode[d],arr=meals(d),before=calc(arr),same=arr.find(o=>o.j===j)?.key;
  let options=choices(j,m).map(k=>{let tmp=[...arr.filter(o=>o.j!==j),{key:k,j}],n=calc(tmp);return {r:recipe(k),n,score:Math.abs(n[0]-goal(d)[0])+Math.max(0,goal(d)[1]-n[1])*15}}).sort((a,b)=>a.score-b.score);
- modal(j===5?'Додатковий перекус':slots[j]+' · Заміна',`<div class="notice"><b>${weekday[d]} · ${modes[m]}</b><div class="small">Зараз на день</div>${nums(before,1)}</div><p class="small tip">Першими йдуть варіанти, найближчі до цілі за калоріями та білком. Натисни на страву, щоб вибрати.</p>${options.map(({r,n})=>`<button class="choice ${same===r.key?'active':''}" data-pick="${r.key}" data-idx="${j}">${fig(r.pic)}<span><b>${r.title}${same===r.key?' ✓':''}</b><span class="minor" style="display:block">${r.time} хв · ${r.method}</span>${nums(r.n)}<span class="small">За день ${fmt(n[0])} ккал · Б ${fmt(n[1],1)} · Ж ${fmt(n[2])} · В ${fmt(n[3])}</span></span></button>`).join('')}`)
+ modal(j===5?'Додатковий перекус':slots[j]+' · Заміна',`<div class="notice"><b>${weekday[d]} · ${modes[m]}</b><div class="small">Зараз на день</div>${nums(before,1)}</div><p class="small tip">Першими йдуть варіанти, найближчі до цілі за калоріями та білком. Натисни на страву, щоб вибрати.</p>${options.map(({r,n})=>`<button class="choice ${same===r.key?'active':''}" data-pick="${r.key}" data-idx="${j}">${fig(r.key)}<span><b>${r.title}${same===r.key?' ✓':''}</b><span class="minor" style="display:block">${r.time} хв · ${r.method}</span>${nums(r.n)}<span class="small">За день ${fmt(n[0])} ккал · Б ${fmt(n[1],1)} · Ж ${fmt(n[2])} · В ${fmt(n[3])}</span></span></button>`).join('')}`)
 }
 
 const safety=`<div class="notice warm"><b>Орієнтир для холодильника — до +4 °C.</b> Акумулятори холоду допомагають, але впевненість дає термометр поруч із продуктами. Якщо холод невідомий, безпечніше взяти запас із полиці.</div>
@@ -198,12 +208,18 @@ function shop(){
  <div class="buttons">${btn('Зняти позначки списку','data-clearchecks')}${btn('Очистити залишки','data-clearstock')}</div></div>`
 }
 
+const drinkLabels={milk:'Green Smile вівсяний 2,5%',soy:'Alpro Soya без цукру',coco:'Alpro Coconut Original',choc:'Alpro Protein Chocolate 250 мл'};
 function settings(){modal('Цілі та етикетки',`<form id="goalForm"><p class="small">Це цілі для звичайного дня. Силове додає 200 ккал і 50 г вуглеводів, тривале катання — 450 ккал і 110 г. Зміна цілей оновлює порівняння та порядок замін. Самі порції змінюються через меню.</p>
  <div class="inputs">${['Енергія, ккал','Білки, г','Жири, г','Вуглеводи, г'].map((x,i)=>`<label class="field">${x}<input type="number" required min="1" max="${i?1500:12000}" name="goal${i}" value="${state.goal[i]}"></label>`).join('')}</div>
 
- <label class="check"><input type="checkbox" name="iso" ${state.iso?'checked':''}><span>Замість BioTechUSA брати стільки ж грамів GymBeam Soy Isolate, ваніль</span></label>
- <h3>Кальцій напоїв</h3><p class="small">Впиши мг на 100 мл лише за власною пачкою. Порожнє поле виключає продукт із суми кальцію.</p>
- <div class="inputs">${['milk','choc'].map((k,i)=>`<label class="field">${i?'Alpro Chocolate 250 мл':'Green Smile 2,5%'}<input type="number" min="0" max="1000" step="any" name="${k}" value="${state.custom[k]||''}" placeholder="мг / 100 мл"></label>`).join('')}</div>
+ <h3>Протеїн</h3>
+ <label class="check"><input type="checkbox" name="iso" ${state.iso?'checked':''}><span>Використовувати <b>GymBeam Soy Isolate</b> замість BioTechUSA</span></label>
+ <p class="small">За замовчуванням вибрано ванільний ізолят. Вага порцій зберігається, КБЖВ та покупки перераховуються.</p>
+ <h3>Кальцій з напоїв</h3>
+ <p class="small">Для збагачених Green Smile та Alpro з меню автоматично враховано 120 мг на 100 мл. Для Alpro Protein Chocolate використано дані європейської версії.</p>
+ <details class="drinkEditor"><summary>Змінити за етикеткою</summary>
+ <p class="small">Вкажи мг на 100 мл. Порожнє поле повертає стандартне значення, а нуль виключає напій із підрахунку.</p>
+ <div class="inputs">${drinkKeys.map(k=>`<label class="field">${drinkLabels[k]}<input type="number" min="0" max="1000" step="any" name="${k}" value="${foods[k].ca}" placeholder="120"></label>`).join('')}</div></details>
  <h3>Твій звичайний тофу</h3><p class="small">Усі значення на 100 г. Початкові дані відповідають Vegetus Mega Pack.</p>
  <div class="inputs">${['ккал','Білки, г','Жири, г','Вуглеводи, г'].map((x,i)=>`<label class="field">${x}<input type="number" required min="0" max="${i?100:1000}" step="any" name="tofu${i}" value="${foods.tofu.n[i]}"></label>`).join('')}</div>
  <div class="buttons"><button class="btn primary" type="submit">Зберегти</button><button type="button" class="btn" data-restore>Початкові значення</button></div></form>`)}
@@ -213,7 +229,13 @@ const info=`<h3 style="margin-top:0">Меню та порції</h3><p>Кало�
 
 <h3>Точність даних</h3><p>Калорії та БЖВ підсумовані окремо з етикеток. Можливі розбіжності через округлення, клітковину й різні правила обліку. Склад простих овочів, фруктів та насіння частково довідковий. Для «Верес» взято дані виробника. Свіжа етикетка має пріоритет. Крупи вказані сухими, консерви зважуй без заливки.</p>
  <p>Кожна фотографія — ілюстрація подачі, згенерована для меню. Для ваги й складу користуйся рецептом. Уміст порції показує весь прийом разом із напоями, намазками та гарнірами. Час орієнтовний і залежить від техніки.</p>
+ <h3>Кальцій з напоїв</h3>
+ <p>Для збагачених напоїв у меню взято 120 мг на 100 мл. Множимо об’єм порції на 1,2 мг/мл. У 132 мл Green Smile це 158,4 мг. Сума стосується лише цих напоїв. Інші продукти та добавки до неї не входять.</p>
+ <p>Для Green Smile виробник підтверджує збагачення кальцієм. Кількість на 100 мл взято з картки ListEx за штрихкодом 4820003487686. Для шоколадного Alpro 250 мл використано орієнтир із європейської лінійки Alpro Protein.</p>
  <h3>Перевірені джерела</h3><ul>
+ <li>${link('https://www.loostdorf.com/ua/our-brands/nap-j-ultrapasterizovanij-v-vsyanij-zbagachenij-kalciem-tm-green-smile/','Люстдорф · Green Smile')} · ${link('https://listex.info/en/product/napiy-ultrapasterizovaniy-vivsyaniy-zbagacheniy-kalciem-25-zhiru-tm-green-smile-1027g-ua-4820003487686','ListEx · склад на 100 мл')}</li>
+ <li>${link('https://www.alpro.com/ua/products/drinks/alpro-soya-unsweetened','Alpro Soya')} · ${link('https://www.alpro.com/ua/products/drinks/alpro-coconut-original','Alpro Coconut')} · ${link('https://www.alpro.com/nl-be/products/drinks/high-protein-chocolate-15g-250ml','Alpro Protein Chocolate')} · ${link('https://www.danone.bg/products/118/alpro-protein','Danone · смаки Alpro Protein')}</li>
+ <li>${link(foods.iso.link,'GymBeam · соєвий ізолят, ваніль')}</li>
 
 
 
@@ -221,10 +243,10 @@ const info=`<h3 style="margin-top:0">Меню та порції</h3><p>Кало�
  <li>${link('https://www.foodsafety.gov/food-safety-charts/food-safety-during-power-outage','FoodSafety.gov про відключення')} · ${link('https://www.food.gov.uk/sites/default/files/media/document/sfbb-chinese-05-cooking-04-rice_0.pdf','FSA про рис')} · ${link('https://ask.fsis.usda.gov/article/How-do-I-handle-leftovers-safely/','USDA про бокси')} · ${link('https://ask.fsis.usda.gov/article/What-methods-of-reheating-food-are-safe','Підігрівання')}</li>
  <li>${link('https://www.cdc.gov/natural-disasters/response/what-to-do-protect-yourself-during-a-power-outage.html','CDC про пальники')} · ${link('https://www.fsai.ie/consumer-advice/food-safety-and-hygiene/berries-advice-to-boil-imported-frozen-berries','FSAI про заморожені ягоди')}</li>
  </ul><p class="small">Посилання на товари відкривають сайти магазинів. Налаштування й позначки зберігаються лише в цьому браузері.</p>`;
-function applyLabels(){foods.tofu.n=state.custom.tofu||[145.4,15,8.6,2];for(let k of ['choc','milk'])foods[k].ca=state.custom[k]||0}
+function applyLabels(){foods.tofu.n=state.custom.tofu||[145.4,15,8.6,2];for(const k of drinkKeys)foods[k].ca=state.custom[k]??standardCa[k]}
 const routes=['menu','week','prep','shopping','recipes','order'];
 // The shareable base week always follows the default recipes, even on a customized device.
-const weekly=items(defaults().act.flatMap((activity,d)=>meals(d,0,activity,true)),false);
+const weekly=items(defaults().act.flatMap((activity,d)=>meals(d,0,activity,true)),defaults().iso);
 const gross={ban:'≈2,6 кг',man:'≈300 г',apple:'1 велике',pot:'≈1 кг',bro:'500–600 г',tom:'≈750 г',cuc:'≈650 г',pep:'≈450 г',cab:'≈650 г',car:'≈300 г',bread:'500 г',apri:'150 г'};
 const groups=[
  ['Сільпо','Фрукти й овочі','ban man apple lemon berry pot bro tom cuc pep cab car'],
@@ -241,10 +263,16 @@ let orderData=null,orderChecks={},orderScope=0,orderId='',sourceDish='';
 function catalog(){
  const category=['Сніданки','Обіди та вечері','Перекуси','На тренування'];
  return intro('Усі страви','Відкрий рецепт, вибери кількість порцій і скопіюй посилання.',btn('Список покупок','data-go="3"','bag','primary'))+
- opts.map((keys,i)=>`<section class="cat"><h2>${category[i]}</h2><div class="dishgrid">${keys.split(' ').map(k=>{let r=recipe(k);return `<button class="choice" data-recipe="${k}">${fig(r.pic)}<span><b>${r.title}</b><span class="small">${r.time} хв · ${kinds[r.level]}</span>${nums(r.n)}</span></button>`}).join('')}</div></section>`).join('')
+ opts.map((keys,i)=>`<section class="cat"><h2>${category[i]}</h2><div class="dishgrid">${keys.split(' ').map(k=>{let r=recipe(k);return `<button class="choice" data-recipe="${k}">${fig(r.key)}<span><b>${r.title}</b><span class="small">${r.time} хв · ${kinds[r.level]}</span>${nums(r.n)}</span></button>`}).join('')}</div></section>`).join('')
 }
-function dishPath(key,n=Number(pop.querySelector('[data-count].on')?.dataset.count||1)){return 'recipe/'+key+(n>1?'/'+n:'')+(pop.querySelector('[data-dish]')?.dataset.iso==='1'?'/iso':'')}
-function readDish(path){let m=path.match(/^recipe\/([a-z]+)(?:\/([123]))?(\/iso)?$/);return m&&Object.hasOwn(base,m[1])?{key:m[1],n:+m[2]||1,iso:!!m[3]}:null}
+function dishPath(key,n=Number(pop.querySelector('[data-count].on')?.dataset.count||1)){
+ const flag=pop.querySelector('[data-dish]')?.dataset.iso;
+ return 'recipe/'+key+(n>1?'/'+n:'')+(flag==='1'?'/iso':flag==='0'?'/bio':'')
+}
+function readDish(path){
+ let m=path.match(/^recipe\/([a-z]+)(?:\/([123]))?(?:\/(iso|bio))?$/);
+ return m&&Object.hasOwn(base,m[1])?{key:m[1],n:+m[2]||1,iso:m[3]?m[3]==='iso':state.iso}:null
+}
 function shoppingPath(){
  const entries=Object.entries(remainder());
  if(!entries.length)return '';
@@ -343,7 +371,7 @@ document.addEventListener('click',async e=>{
  if('x'in x)return pop.close();
  if('print'in x)return window.print();
  if('settings'in x)return settings();
- if('restore'in x){let f=$('#goalForm');defaults().goal.forEach((v,i)=>f.elements['goal'+i].value=v);[145.4,15,8.6,2].forEach((v,i)=>f.elements['tofu'+i].value=v);f.elements.iso.checked=false;f.elements.choc.value='';f.elements.milk.value='';return}
+ if('restore'in x){let f=$('#goalForm');defaults().goal.forEach((v,i)=>f.elements['goal'+i].value=v);[145.4,15,8.6,2].forEach((v,i)=>f.elements['tofu'+i].value=v);f.elements.iso.checked=defaults().iso;for(const k of drinkKeys)f.elements[k].value=standardCa[k];return}
  if('info'in x)return modal('Методика та джерела',info);
  if('safe'in x)return modal('Як зберігати їжу',safety);
  if('recipe'in x){
@@ -378,7 +406,7 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('input',e=>{let el=e.target,k=el.dataset.stock;if(!k)return;let v=Math.min(1e6,Math.max(0,Number(el.value)||0));state.stock[k]=v;$('#buy-'+k).innerHTML=shopout(k,basket()[k]);persist()});
 document.addEventListener('change',e=>{let el=e.target;if(el.dataset.ordered){orderChecks[el.dataset.ordered]=el.checked;saveOrder();updateProgress();return}if(el.dataset.tick){state.checks[el.dataset.tick]=el.checked;persist();return}if(el.id==='act'){state.act[state.d]=+el.value;let ch=state.changes[state.d+'-'+state.mode[state.d]];if(ch)delete ch[4]}else if(el.id==='mode')state.mode[state.d]=+el.value;else if(el.id==='scope')scope=+el.value;else return;render()});
-document.addEventListener('submit',e=>{if(e.target.id!=='goalForm')return;e.preventDefault();let f=new FormData(e.target);state.goal=[0,1,2,3].map(i=>+f.get('goal'+i));state.iso=f.has('iso');state.custom={tofu:[0,1,2,3].map(i=>+f.get('tofu'+i)),milk:+f.get('milk'),choc:+f.get('choc')};pop.close();render();flash('Розрахунки оновлено')});
+document.addEventListener('submit',e=>{if(e.target.id!=='goalForm')return;e.preventDefault();let f=new FormData(e.target);state.goal=[0,1,2,3].map(i=>+f.get('goal'+i));state.iso=f.has('iso');state.custom={tofu:[0,1,2,3].map(i=>+f.get('tofu'+i)),...Object.fromEntries(drinkKeys.filter(k=>f.get(k)!==''&&f.get(k)!=null&&+f.get(k)!==standardCa[k]).map(k=>[k,+f.get(k)]))};pop.close();render();flash('Розрахунки оновлено')});
 window.addEventListener('hashchange',route);
 function leaveDish(){
  if(location.hash.startsWith('#recipe/')){
