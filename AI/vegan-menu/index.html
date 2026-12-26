@@ -14,7 +14,90 @@
 .splitBuy{display:flex;flex-wrap:wrap;gap:5px 24px;margin-bottom:6px}.store.supplies{border:1px solid #dadabf;background:#fffef7}.store.supplies h2{color:#70602b}.order .store{scroll-margin-top:16px}.order .product b{font-variant-numeric:tabular-nums}.shoprow .minor{line-height:1.4}
 @media print{.order .product{font-size:12px;padding:3px 0}.order .product .minor{font-size:11px}.store.supplies{background:white;border:0}.store h2,.store h3{break-after:avoid}.order .store{padding:5px 0}.order .store h3{margin:4px 0}.order .store h2{margin:6px 0}.order .product b{white-space:nowrap}}
 .drinkCa{display:flex;align-items:center;justify-content:space-between;gap:12px;grid-column:1/-1;margin:15px 0 0;font-size:14px;color:#d9ece4}.drinkCa b{color:#fff;white-space:nowrap}.drinkUnit{margin:4px 0 0}.drinkEditor summary{cursor:pointer;color:var(--green);font-weight:650}.drinkEditor{padding:12px;border:1px solid var(--border);border-radius:12px}.drinkEditor .inputs{margin-bottom:0}.panel .fine{margin-top:12px}.detail .pic{width:148px;max-width:36%}@media(max-width:600px){.detail .pic{width:112px;max-width:33%}.drinkCa{font-size:13px;margin-top:12px}}@media print{.drinkCa,.drinkCa b{color:var(--ink)}}
+
+/* Recipe catalog */
+.catalogPanel{background:white;border:1px solid var(--border);padding:17px;border-radius:18px}
+.catModes,.catResources{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.catModes .btn,.catResources .btn{border-radius:24px;padding:11px 17px;min-height:42px;gap:6px}
+.catResources{margin-top:13px;padding-top:13px;border-top:1px solid var(--border)}
+.catResources .btn{font-size:14px;padding:9px 13px;min-height:39px}
+.catResources .btn.on{background:var(--light);color:var(--green);border-color:#67927c}
+.catHint{margin:10px 0 0}
+.catFields{display:grid;gap:10px;grid-template-columns:1.45fr 1.16fr 1fr 1.14fr;margin-top:15px}
+.catFields select,.catSearch input{font-size:15px;min-height:44px;padding:10px 28px 10px 38px}
+.catFields select{padding-right:29px}
+.catFields .select svg:first-child,.catSearch svg{left:12px;width:17px;color:var(--muted)}
+.catSearch{position:relative;display:flex;align-items:center;min-width:0}
+.catSearch svg{position:absolute;pointer-events:none}
+.catSearch input{appearance:none;border:1px solid var(--border);border-radius:12px;width:100%;background:var(--paper);padding-right:10px;min-width:0;font-size:16px}
+.catSearch input::placeholder{color:var(--muted);opacity:1}
+.catStatus{margin:14px 0 0;min-height:28px}
+.catStatus b{color:var(--green);font-size:16px}
+#catReset{min-height:34px}
+#catResults .cat{margin:23px 0 31px}
+#catResults .cat:first-child{margin-top:14px}
+.catN{font-size:16px;font-weight:520;color:var(--muted);letter-spacing:0;vertical-align:middle}
+.catEmpty{text-align:center;padding:45px 12px}
+.catEmpty p{margin:9px 0 18px}
+.catEmpty .btn{margin:auto}
+.catalogCard{position:relative;min-width:0}
+.catalogCard .choice{height:100%;padding-right:50px;gap:12px;overflow-wrap:anywhere}
+.catalogCard .choice .minor{display:block;margin-bottom:2px}
+.catalogCard .choice .pic{width:clamp(62px,22%,86px)}
+.catalogCard .nutrition{gap:4px 8px}
+.catalogCard .dayPick{position:absolute;right:7px;top:8px;color:var(--green);width:38px;height:38px;border-radius:50%;padding:0;background:var(--light);border-color:transparent}
+.dayPick[aria-pressed=true],.dayPick:hover{background:var(--green);color:white}
+.catalogCard:has([aria-pressed=true]) .choice{border-color:#68977d;background:#f7fff2}
+#ownDay:not(:empty){position:sticky;bottom:max(12px,env(safe-area-inset-bottom));z-index:5;width:fit-content;max-width:100%;margin:16px auto 0}
+.openDay{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 20px;min-height:58px;padding:12px 22px;border-radius:18px;box-shadow:0 5px 22px #15382736;background:var(--green);color:white}
+.openDay:hover{background:#206549;color:white}
+.openDay .nutrition,.openDay .nutrition b,.openDay .dayTitle{margin:0;color:white}
+.openDay .dayTitle{color:var(--lime)}
+.openDay svg{transform:rotate(180deg);width:17px}
+.dayWarning{color:#ffdcac;font-size:13px;width:100%;text-align:center}
+.dayMismatch{font-size:13px;display:block;color:var(--rust)}
+.dayTotal{padding:15px;background:var(--light);border-radius:14px;margin:14px 0}
+.dayItem,.dayItem button:first-child{display:flex;gap:12px;align-items:center}
+.dayItem{padding:9px 0;border-bottom:1px solid var(--border)}
+.dayItem button:first-child{flex:1}
+.dayItem .pic{width:54px}
+.dayItem .small{display:block;font-weight:400}
+.dayActions{margin-top:18px}
+@media(max-width:980px){
+ .catFields{grid-template-columns:1fr 1fr}
+}
+@media(max-width:680px){
+ .catalogPanel{padding:12px}
+ .catFields{margin-top:12px;gap:8px;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr)}
+ .catSearch{grid-column:1/-1}
+ .catFields .select:last-child{grid-column:1/-1}
+ .catFields select{padding:10px 20px 10px 9px;font-size:14px}
+ .catFields .select svg:first-child{display:none}
+ .catFields .chev{right:5px}
+ .catModes{flex-wrap:nowrap;gap:5px}
+ .catModes .btn{font-size:14px;flex:auto;padding:10px 5px;gap:4px;white-space:nowrap}
+ .catResources{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px;padding-top:10px}
+ .catResources .btn{font-size:13px;padding:7px;min-height:44px;height:100%;white-space:normal}
+ .catHint,.catHint .plain{font-size:13px}
+ .catStatus{margin-top:9px}
+ .catalogCard .choice{gap:10px;padding:10px 48px 10px 10px}
+ .catalogCard .choice .pic{width:21%}
+ .catalogCard .dayPick{right:5px;top:6px}
+ .openDay{padding:10px 14px;font-size:15px}
+ .openDay .nutrition{font-size:13px;gap:8px}
+ #ownDay:not(:empty),.openDay{width:100%}
+}
+@media(max-width:410px){
+ .catModes .btn svg{display:none}
+ .catFields select{font-size:13px;padding-left:7px}
+ .catalogCard .choice .nutrition{gap:3px 6px}
+}
+@media(max-width:360px){
+ .catFields{grid-template-columns:100%}
+ .catResources .btn,.catModes .btn{font-size:12px}
+}
+@media print{.catalogCard .choice{padding:10px}.catalogCard{break-inside:avoid}}
 </style></head>
 <body><header><div class="wrap"><div class="bar"><button class="brand" data-go="0"><span class="logo"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h26c-1 7-6 11-13 11S4 24 3 17Z"/><path d="M15 17C8 16 6 12 6 6c7 0 10 3 10 11Zm1-1C16 8 20 4 27 4c0 7-4 11-11 12Z"/></svg></span>Зелена кухня</button><nav id="nav"></nav><div class="actions" id="top"></div></div></div></header>
 <main class="wrap" id="main"><noscript><p>Увімкни JavaScript, щоб відкрити рецепти та список покупок.</p></noscript></main><footer class="wrap"><div class="foot"><span class="small" id="save">Зміни зберігаються в цьому браузері</span><button class="plain" data-info="1">Як пораховано · Джерела</button></div></footer><dialog id="pop"></dialog><div class="toast no" id="toast" role="status"></div>
-<script src="./foods.js?v=4"></script><script src="./app.js?v=4"></script></body></html>
+<script src="./foods.js?v=4"></script><script src="./app.js?v=5"></script></body></html>

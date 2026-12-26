@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s),main=$('#main'),pop=$('#pop'),keyStore='zelena.menu.public.v1';
-const paths={clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l3 2',swap:'M3 7h17l-4-4M21 17H4l4 4',bolt:'M13 2 4 14h7l-1 8 10-13h-8z',down:'m6 9 6 6 6-6',lift:'M3 7v10M6 5v14M18 5v14M21 7v10M6 12h12',ride:'M3 14c2 3 15 3 18 0M5 10l7-6 7 6M8 19h.1M16 19h.1',leaf:'M20 3C9 3 4 7 4 13a7 7 0 0 0 7 7c6 0 10-7 9-17ZM3 21 15 9',settings:'M3 7h5m4 0h9M3 17h10m4 0h4M12 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0',print:'M6 9V3h12v6M6 18H3V9h18v9h-3M6 14h12v7H6z',close:'M6 6l12 12M18 6 6 18',bag:'M5 7h14l2 14H3zM9 9V6a3 3 0 0 1 6 0v3',snow:'M12 2v20M3 7l18 10M21 7 3 17M9 4l3 3 3-3M9 20l3-3 3 3',cup:'M3 9h14v7a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM17 11h2a3 3 0 1 1 0 6h-2M7 3v3m5-3v3',plus:'M4 12h16M12 4v16',copy:'M8 8h12v13H8zM4 16V3h12',safe:'M3 8h18l-1 12H4zM2 4h20v4H2zM10 12h4',save:'M12 3v12M7 10l5 5 5-5M4 16v5h16v-5'};
+const paths={search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',sort:'M5 6h14M5 12h10M5 18h6',tick:'M5 12l5 5L20 6',clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l3 2',swap:'M3 7h17l-4-4M21 17H4l4 4',bolt:'M13 2 4 14h7l-1 8 10-13h-8z',down:'m6 9 6 6 6-6',lift:'M3 7v10M6 5v14M18 5v14M21 7v10M6 12h12',ride:'M3 14c2 3 15 3 18 0M5 10l7-6 7 6M8 19h.1M16 19h.1',leaf:'M20 3C9 3 4 7 4 13a7 7 0 0 0 7 7c6 0 10-7 9-17ZM3 21 15 9',settings:'M3 7h5m4 0h9M3 17h10m4 0h4M12 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0',print:'M6 9V3h12v6M6 18H3V9h18v9h-3M6 14h12v7H6z',close:'M6 6l12 12M18 6 6 18',bag:'M5 7h14l2 14H3zM9 9V6a3 3 0 0 1 6 0v3',snow:'M12 2v20M3 7l18 10M21 7 3 17M9 4l3 3 3-3M9 20l3-3 3 3',cup:'M3 9h14v7a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM17 11h2a3 3 0 1 1 0 6h-2M7 3v3m5-3v3',plus:'M4 12h16M12 4v16',copy:'M8 8h12v13H8zM4 16V3h12',safe:'M3 8h18l-1 12H4zM2 4h20v4H2zM10 12h4',save:'M12 3v12M7 10l5 5 5-5M4 16v5h16v-5'};
 const ic=k=>`<svg class="${k==='down'?'chev':''}" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
 const fig=key=>`<img class="pic" src="./img/${key}.webp" width="384" height="384" loading="lazy" decoding="async" alt="">`;
 const btn=(title,att,ico='',cls='')=>`<button class="btn ${cls}" ${att}>${ico?ic(ico):''}${title}</button>`;
@@ -260,11 +260,166 @@ const groups=[
  ['Власний запас','','bio']
 ];
 let orderData=null,orderChecks={},orderScope=0,orderId='',sourceDish='';
-function catalog(){
- const category=['Сніданки','Обіди та вечері','Перекуси','На тренування'];
- return intro('Усі страви','Відкрий рецепт, вибери кількість порцій і скопіюй посилання.',btn('Список покупок','data-go="3"','bag','primary'))+
- opts.map((keys,i)=>`<section class="cat"><h2>${category[i]}</h2><div class="dishgrid">${keys.split(' ').map(k=>{let r=recipe(k);return `<button class="choice" data-recipe="${k}">${fig(r.key)}<span><b>${r.title}</b><span class="small">${r.time} хв · ${kinds[r.level]}</span>${nums(r.n)}</span></button>`}).join('')}</div></section>`).join('')
+// Catalog filters are local to this tab. They never replace the scheduled meals.
+const catalogGroups=['Сніданки','Обіди та вечері','Перекуси','На тренування'];
+const catalogKeys=opts.flatMap((keys,group)=>keys.split(' ').map(key=>({key,group})));
+const catalogModes={
+ all:{levels:allow[0],hint:''},
+ outage:{levels:[0,1,3,4],label:'Холод і окріп',hint:'Усі страви без електрики. На картках вказано, для яких потрібен холод або окріп.'},
+ fridge:{levels:allow[1],label:'Лише холод',hint:'Без нагріву. Сендвічі й лаваші можна їсти холодними.'},
+ thermopot:{levels:allow[2],label:'Лише термопот',hint:'Без холодильника. Якщо вода вже не підходить для запарювання, вибери «Без холоду й нагріву».'},
+ dry:{levels:allow[3],label:'Без холоду й нагріву',hint:'Відкривай упаковки перед їжею. Заздалегідь можна розкласти сухі продукти на порції.'},
+ rush:{levels:allow[4],hint:'До 5 хвилин без нагріву. Деякі продукти потребують холодильника.'}
+};
+const catalogTimes=[0,3,5,10,15,30];
+const catalogSort=['За прийомами їжі','Спершу швидкі','Більше білка','Більше ккал','Менше ккал'];
+const catalogDefaults=()=>({mode:'all',group:0,time:0,sort:0,q:''});
+let filters=catalogDefaults();
+function catalogPath(){
+ const p=new URLSearchParams();
+ if(filters.group)p.set('meal',filters.group);
+ if(filters.time)p.set('min',catalogTimes[filters.time]);
+ if(filters.sort)p.set('sort',filters.sort);
+ if(filters.q.trim())p.set('q',filters.q.trim());
+ return 'recipes'+(filters.mode==='all'?'':'/'+filters.mode)+(p.toString()?'?'+p:'')
 }
+function readCatalog(path){
+ const [route,query]=path.split('?'),m=route.split('/')[1],p=new URLSearchParams(query);
+ const index=(k,n)=>{let v=Number(p.get(k));return Number.isInteger(v)&&v>0&&v<n?v:0};
+ return {mode:Object.hasOwn(catalogModes,m)?m:'all',group:index('meal',catalogGroups.length+1),
+  time:Math.max(0,catalogTimes.indexOf(+p.get('min'))),sort:index('sort',catalogSort.length),q:(p.get('q')||'').slice(0,80)}
+}
+function catalogText(s){return s.toLowerCase().replace(/['’ʼ`]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim()}
+function fitsMode(r,m){return catalogModes[m].levels.includes(r.level)&&(m!=='rush'||r.time<=5)}
+function catalogResults(f){
+ const terms=catalogText(f.q).split(' ').filter(Boolean),limit=catalogTimes[f.time];
+ const found=[];
+ for(const {key,group} of catalogKeys){
+  if(f.group&&group+1!==f.group)continue;
+  const r=recipe(key);
+  if(!fitsMode(r,f.mode)||limit&&r.time>limit)continue;
+  if(terms.length){
+   const text=catalogText([r.title,...Object.keys(r.ing).map(k=>foods[k].name)].join(' '));
+   if(!terms.every(t=>text.includes(t)))continue
+  }
+  found.push({...r,group})
+ }
+ const compare=[null,(a,b)=>a.time-b.time,(a,b)=>b.n[1]-a.n[1],(a,b)=>b.n[0]-a.n[0],(a,b)=>a.n[0]-b.n[0]];
+ return f.sort?found.sort(compare[f.sort]):found
+}
+function catalogModeControls(){
+ const m=filters.mode,outage=!!catalogModes[m].label;
+ const choice=(key,label,active,icon='')=>btn(label,`id="cm-${icon?icon:key}" data-cmode="${key}" aria-pressed="${active}"`,icon,active?'on':'');
+ return `<div class="catModes" role="group" aria-label="Умови приготування">${choice('all','Усі умови',m==='all')}${choice('outage','Без світла',outage,'bolt')}${choice('rush','Аврал',m==='rush','clock')}</div>`+
+ (outage?`<div class="catResources" role="group" aria-label="Що є під рукою без світла">${Object.entries(catalogModes).filter(([,v])=>v.label).map(([k,v])=>choice(k,v.label,k===m)).join('')}</div>`:'')+
+ (catalogModes[m].hint?`<p class="small catHint">${catalogModes[m].hint} <button class="plain" data-safe>Як зберігати</button></p>`:'')
+}
+function catalogCard(r){
+ const picked=daySet.has(r.key);
+ return `<article class="catalogCard"><button class="choice" data-recipe="${r.key}">${fig(r.key)}<span>${filters.sort&&!filters.group?`<span class="minor">${catalogGroups[r.group]}</span>`:''}<b>${r.title}</b><span class="small">${r.time} хв · ${kinds[r.level]}</span>${nums(r.n)}</span></button>
+ <button class="icon dayPick noPrint" aria-pressed="${picked}" data-daypick="${r.key}" aria-label="Мій день · ${r.title}" title="${picked?'Прибрати з добірки':'Додати до добірки'}">${ic(picked?'tick':'plus')}</button></article>`
+}
+function catalogResultsHTML(rows){
+ if(!rows.length)return `<div class="catEmpty"><h3>За цими умовами страв немає</h3><p class="small">Спробуй інший продукт або збільш час приготування.</p>${btn('Скинути фільтри','data-creset')}</div>`;
+ const grid=arr=>`<div class="dishgrid">${arr.map(catalogCard).join('')}</div>`;
+ if(filters.sort)return grid(rows);
+ return catalogGroups.map((title,i)=>{
+   const list=rows.filter(r=>r.group===i);
+   return list.length?`<section class="cat"><h2>${title} <span class="catN">${list.length}</span></h2>${grid(list)}</section>`:''
+ }).join('')
+}
+function catalogCount(rows){return `<b>${rows.length} із ${catalogKeys.length}</b> страв`}
+function catalog(){
+ const rows=catalogResults(filters);
+ const value=filters.q.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+ return intro('Усі страви','Натисни «+» на картці, щоб зібрати свій день окремо від тижневого меню.',btn('Покупки за планом','data-go="3"','bag'))+
+ `<section aria-label="Фільтри страв" class="catalogPanel noPrint">
+ <div id="catModes">${catalogModeControls()}</div>
+ <div class="catFields"><label class="catSearch">${ic('search')}<input id="cq" type="search" aria-label="Пошук за назвою або продуктом" placeholder="Страва або продукт" maxlength="80" value="${value}"></label>
+ ${sel('cgroup','Прийом їжі',['Усі прийоми їжі',...catalogGroups],filters.group,'leaf')}
+ ${sel('ctime','Час приготування',catalogTimes.map(t=>t?'До '+t+' хв':'Будь-який час'),filters.time,'clock')}
+ ${sel('csort','Сортування',catalogSort,filters.sort,'sort')}</div>
+ </section>
+ <div class="catStatus between"><span class="small" role="status" id="catCount">${catalogCount(rows)}</span><button class="plain noPrint" data-creset id="catReset" ${catalogPath()==='recipes'?'hidden':''}>Скинути фільтри</button></div>
+ <div id="catResults">${catalogResultsHTML(rows)}</div><div id="ownDay" class="noPrint">${dayBar()}</div>`
+}
+function refreshCatalog(modeFocus=''){
+ if(modeFocus){
+  $('#catModes').innerHTML=catalogModeControls();
+  $('#cm-'+modeFocus)?.focus({preventScroll:true})
+ }
+ const rows=catalogResults(filters),path=catalogPath();
+ $('#catCount').innerHTML=catalogCount(rows);
+ $('#catReset').hidden=path==='recipes';
+ $('#catResults').innerHTML=catalogResultsHTML(rows);
+ $('#ownDay').innerHTML=dayBar();
+ history.replaceState(null,'','#'+path)
+}
+function resetCatalog(){
+ filters=catalogDefaults();
+ for(const id of ['cgroup','ctime','csort'])$('#'+id).value='0';
+ $('#cq').value='';
+ refreshCatalog('all')
+}
+
+// Keep the ad-hoc day separate from the weekly plan and its shopping checks.
+const dayStorage=keyStore+'/catalog-day',daySet=new Set();
+try{
+ const saved=JSON.parse(localStorage.getItem(dayStorage));
+ if(Array.isArray(saved))for(const k of saved)if(typeof k==='string'&&Object.hasOwn(base,k))daySet.add(k)
+}catch{}
+function dayRecipes(){return [...daySet].map(key=>recipe(key))}
+function dayBar(){
+ if(!daySet.size)return '';
+ const list=dayRecipes(),incompatible=list.filter(r=>!fitsMode(r,filters.mode)).length;
+ return `<button class="openDay" data-ownday><span class="dayTitle">Мій день · ${list.length} ${ic('down')}</span>${nums(calc(list))}${incompatible?`<span class="dayWarning">Не підходять за умовами · ${incompatible}</span>`:''}</button>`
+}
+function showOwnDay(){
+ const list=dayRecipes();
+ modal('Мій день',`<p class="small">По одній порції кожної страви. Добірка зберігається в цьому браузері окремо від тижневого плану.</p>
+ <div class="dayTotal"><b>Разом за день</b>${nums(calc(list),1)}</div>
+ ${list.map(r=>`<div class="dayItem"><button data-recipe="${r.key}">${fig(r.key)}<span>${r.title}<span class="small">${r.time} хв · ${kinds[r.level]}</span>${!fitsMode(r,filters.mode)?'<span class="dayMismatch">Не підходить за обраних умов</span>':''}</span></button>${ib('close',`data-dayremove="${r.key}"`,'Прибрати · '+r.title)}</div>`).join('')}
+ <div class="between actions dayActions">${btn('Покупки на день','data-dayorder','bag','primary')}<button class="plain" data-dayclear>Очистити добірку</button></div>`)
+}
+function updateOwnDay(key,fromDialog=false){
+ if(!key)daySet.clear();
+ else if(daySet.has(key))daySet.delete(key);
+ else if(Object.hasOwn(base,key))daySet.add(key);
+ try{localStorage.setItem(dayStorage,JSON.stringify([...daySet]))}catch{flash('Добірка діятиме до оновлення сторінки')}
+ $('#ownDay').innerHTML=dayBar();
+ if(key){
+  const b=$('[data-daypick="'+key+'"]');
+  if(b){
+   const active=daySet.has(key);
+   b.setAttribute('aria-pressed',String(active));
+   b.title=active?'Прибрати з добірки':'Додати до добірки';
+   b.innerHTML=ic(active?'tick':'plus')
+  }
+ }else $('#catResults').innerHTML=catalogResultsHTML(catalogResults(filters));
+ if(fromDialog){
+  if(!daySet.size)pop.close();
+  else showOwnDay()
+ }
+}
+function ownDayPath(){
+ return 'order/1/'+Object.entries(items(dayRecipes())).map(([k,v])=>k+'-'+Number(v.toFixed(1))).join('_')
+}
+function catalogAction(b){
+ const x=b.dataset;
+ if('cmode'in x){
+  filters.mode=x.cmode;
+  refreshCatalog(b.id.slice(3))
+ }else if('creset'in x)resetCatalog();
+ else if('daypick'in x)updateOwnDay(x.daypick);
+ else if('ownday'in x)showOwnDay();
+ else if('dayremove'in x)updateOwnDay(x.dayremove,true);
+ else if('dayclear'in x){if(confirm('Очистити добірку «Мій день»?'))updateOwnDay('',true)}
+ else if('dayorder'in x){pop.close();location.hash=ownDayPath()}
+ else return false;
+ return true
+}
+
+
 function dishPath(key,n=Number(pop.querySelector('[data-count].on')?.dataset.count||1)){
  const flag=pop.querySelector('[data-dish]')?.dataset.iso;
  return 'recipe/'+key+(n>1?'/'+n:'')+(flag==='1'?'/iso':flag==='0'?'/bio':'')
@@ -307,6 +462,8 @@ function route(){
    orderId=keyStore+'/check/'+path;orderChecks={};
    if(orderData)try{orderChecks=JSON.parse(localStorage.getItem(orderId))||{}}catch{}
    tab=5
+ }else if(/^recipes(?:[/?]|$)/.test(path)){
+   filters=readCatalog(path);tab=4
  }else tab=path.startsWith('recipe/')?4:Math.max(0,routes.indexOf(path));
  render();window.scrollTo(0,0);
  if(path.startsWith('recipe/'))flash('Не вдалося знайти страву. Вибери рецепт зі списку.')
@@ -356,11 +513,12 @@ function render(up=false){
  $('#top').innerHTML=ib('print','data-print','Друк сторінки','printbtn')+ib('settings','data-settings','Цілі та етикетки');
  main.innerHTML=[menu,week,prep,shop,catalog,order][tab]();
  document.title=(tabs[tab]||'Список покупок')+' · Зелена кухня';
- if(up){history.replaceState(null,'','#'+routes[tab]);window.scrollTo(0,0)}
+ if(up){history.replaceState(null,'','#'+(tab===4?catalogPath():routes[tab]));window.scrollTo(0,0)}
 }
 document.addEventListener('click',async e=>{
  if(e.target===pop){let r=pop.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)pop.close();return}
  let b=e.target.closest('button');if(!b)return;let x=b.dataset,d=state.d,id=d+'-'+state.mode[d],up=false;
+ if(tab===4&&catalogAction(b))return;
  if('basketdish'in x){location.hash='order/'+dishPath(x.basketdish);return}
  if('backdish'in x){location.hash=sourceDish;return}
  if('dish'in x)return copyLink(b,dishPath(x.dish));
@@ -404,13 +562,19 @@ document.addEventListener('click',async e=>{
  else return;
  render(up)
 });
-document.addEventListener('input',e=>{let el=e.target,k=el.dataset.stock;if(!k)return;let v=Math.min(1e6,Math.max(0,Number(el.value)||0));state.stock[k]=v;$('#buy-'+k).innerHTML=shopout(k,basket()[k]);persist()});
-document.addEventListener('change',e=>{let el=e.target;if(el.dataset.ordered){orderChecks[el.dataset.ordered]=el.checked;saveOrder();updateProgress();return}if(el.dataset.tick){state.checks[el.dataset.tick]=el.checked;persist();return}if(el.id==='act'){state.act[state.d]=+el.value;let ch=state.changes[state.d+'-'+state.mode[state.d]];if(ch)delete ch[4]}else if(el.id==='mode')state.mode[state.d]=+el.value;else if(el.id==='scope')scope=+el.value;else return;render()});
+document.addEventListener('input',e=>{
+ let el=e.target,k=el.dataset.stock;
+ if(el.id==='cq'){filters.q=el.value;refreshCatalog();return}
+ if(!k)return;let v=Math.min(1e6,Math.max(0,Number(el.value)||0));state.stock[k]=v;$('#buy-'+k).innerHTML=shopout(k,basket()[k]);persist()});
+document.addEventListener('change',e=>{
+ let el=e.target;
+ if(['cgroup','ctime','csort'].includes(el.id)){filters[el.id.slice(1)]=+el.value;refreshCatalog();return}
+ if(el.dataset.ordered){orderChecks[el.dataset.ordered]=el.checked;saveOrder();updateProgress();return}if(el.dataset.tick){state.checks[el.dataset.tick]=el.checked;persist();return}if(el.id==='act'){state.act[state.d]=+el.value;let ch=state.changes[state.d+'-'+state.mode[state.d]];if(ch)delete ch[4]}else if(el.id==='mode')state.mode[state.d]=+el.value;else if(el.id==='scope')scope=+el.value;else return;render()});
 document.addEventListener('submit',e=>{if(e.target.id!=='goalForm')return;e.preventDefault();let f=new FormData(e.target);state.goal=[0,1,2,3].map(i=>+f.get('goal'+i));state.iso=f.has('iso');state.custom={tofu:[0,1,2,3].map(i=>+f.get('tofu'+i)),...Object.fromEntries(drinkKeys.filter(k=>f.get(k)!==''&&f.get(k)!=null&&+f.get(k)!==standardCa[k]).map(k=>[k,+f.get(k)]))};pop.close();render();flash('Розрахунки оновлено')});
 window.addEventListener('hashchange',route);
 function leaveDish(){
  if(location.hash.startsWith('#recipe/')){
-  history.replaceState(null,'','#'+routes[tab]);document.title=tabs[tab]+' · Зелена кухня'
+  history.replaceState(null,'','#'+(tab===4?catalogPath():routes[tab]));document.title=tabs[tab]+' · Зелена кухня'
  }
 }
 pop.addEventListener('close',()=>{if(!pop.open)leaveDish()});
