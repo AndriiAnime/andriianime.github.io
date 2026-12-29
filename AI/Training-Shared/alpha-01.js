@@ -22,6 +22,14 @@ if(state.review && state.logs[logKey()] && !state.logs[logKey()].review){
 }
 state.date=today();
 state.anchor=state.anchor===true;
+// An open В form can still save today's single-leg hip thrust under its former slot ID.
+// Keep the original fields and never import older heel walks into hip-thrust history.
+function migrateHipThrust(log){
+ if(log?.day===2 && log.date>='2026-12-29' && log.ex?.walkout && !log.ex.hipthrust){
+  log.ex.hipthrust={...log.ex.walkout};
+ }
+}
+Object.values(state.logs).forEach(migrateHipThrust);
 function getIds(day=state.day,mode=state.mode,anchor=state.anchor){return layouts[day].map(id=>mode==='home'?({pull:anchor?'pulldown':'hiprow',dips:'bandpush',row2:'bandrow2',row3:'bandrow3'}[id]||id):id);}
 function logKey(){return `${state.date}|${state.day}|${state.mode}`;}
 function getLog(){const k=logKey();if(!state.logs[k]||typeof state.logs[k]!=='object')state.logs[k]={};const log=state.logs[k];if(!log.ex||typeof log.ex!=='object')log.ex={};log.date=state.date;log.day=state.day;log.mode=state.mode;log.anchor=state.anchor;return log;}
@@ -77,6 +85,7 @@ $('recover-log').addEventListener('click',()=>{
  const key=recoveryTarget(source);
  if(state.logs[key] && hasContent(state.logs[key])){previewHistory();return;}
  state.logs[key]={...structuredClone(source),date:today(),nextday:'',updatedAt:Date.now()};
+ migrateHipThrust(state.logs[key]);
  state.day=source.day;state.mode=source.mode;state.date=today();
  restoreContext();render();
  $('journal-archive').open=false;
@@ -224,7 +233,7 @@ function render(){
   const header=first?`<div class="block-heading"><h3>Блок ${block} · ${exercises[ids[i]].sets===exercises[ids[i+1]].sets?exercises[ids[i]].sets+' кола':'2 кола + 1 підхід '+block+'а'}</h3><p>${mixed?'Для розділеної пари виконуй вправи окремо з повними паузами.':block<3?'45–60 с між вправами · 90 с після пари':'20–30 с між вправами · 60–90 с після пари'}</p></div>`:'';
   const target=x.hold?'≈ 5 с чистої форми':x.rir==='контроль'?'якість руху':x.rir+' повторення';
   const rirLabel=x.hold?'Запас часу, с':x.rir==='контроль'?'Контроль / примітка':'RIR за підходами';
-  const placeholder=x.hold?'Л 30 / 45; П 30 / 45':x.unit?'Л 12 / 12; П 12 / 12':x.sets===3?'12 / 11 / 10':'12 / 12';
+  const placeholder=id==='hipthrust'?'Л/П за кожен підхід':x.hold?'Л 30 / 45; П 30 / 45':x.unit?'Л 12 / 12; П 12 / 12':x.sets===3?'12 / 11 / 10':'12 / 12';
   return header+`<article class="exercise ${saved.done?'done':''}" id="exercise-${id}"><div class="exercise-header"><span class="exercise-index">${label}</span><div><h3>${x.name}</h3><div class="exercise-group">${x.group}${locationLabel(id)}</div></div><label class="complete"><input type="checkbox" data-ex="${id}" data-prop="done" ${saved.done?'checked':''} aria-label="Позначити ${x.name}: виконано"><span>Готово</span></label></div><div class="prescription"><div><span class="metric-label">ПІДХОДИ × ПОВТОРЕННЯ</span><span class="metric-value">${x.hold?'1 × 20–40 с<br>1 × 30–60 с':x.sets+' × '+x.reps} <small>${x.unit}</small></span></div><div><span class="metric-label">БЛОК / ПАРА</span><span class="metric-value">${block}а + ${block}б</span></div><div><span class="metric-label">ЗАПАС / ОРІЄНТИР</span><span class="metric-value">${target}</span></div></div><p class="technique">${x.cue}</p><details><summary>Техніка й адаптація</summary><p>${x.detail}</p></details><div class="exercise-log ${x.band?'band-log':''}"><label class="field">Мій результат<input type="text" data-ex="${id}" data-prop="actual" value="${esc(saved.actual)}" placeholder="${placeholder}" aria-label="Результат: ${x.name}"></label><label class="field">${rirLabel}<input type="text" data-ex="${id}" data-prop="rir" value="${esc(saved.rir)}" placeholder="${x.hold?'5 / 5':x.rir==='контроль'?'Чисто':'2 / 2 / 1'}" aria-label="${rirLabel}: ${x.name}"></label>${x.band?`<label class="field setup-field">Резинка / хват / налаштування<input type="text" data-ex="${id}" data-prop="setup" value="${esc(saved.setup)}" placeholder="№, довжина / хват, варіант"></label>`:''}<p class="missing-actual" hidden>Позначено як виконане. Додай результат, щоб він потрапив у звіт.</p></div></article>`;
  }).join('');
  mountPublished();
@@ -263,7 +272,10 @@ function report(log=captureDraft()){
  const lines=['ТРЕНУВАННЯ · ALPHA 01 · ГІПЕРТРОФІЯ','Заняття '+slot.label+' · '+modeNames[log.mode],
   'Дата: '+log.date,'Сон: '+show(log.sleep)+' год; тривалість із розминкою: '+show(log.duration)+' хв',
   'Скейт і готовність: '+show(log.skate),'','ВПРАВИ'];
- for(const [i,id] of getIds(log.day,log.mode,log.anchor).entries()){
+ const ids=getIds(log.day,log.mode,log.anchor);
+ // Only old В reports have the previous exercise in slot 3а.
+ if(log.day===2 && !log.ex.hipthrust && log.date<'2026-12-29')ids[4]='walkout';
+ for(const [i,id] of ids.entries()){
   const x=exercises[id],e=log.ex[id]||{};
   const actual=e.done && !e.actual?.trim()?'виконано, результат не записано':show(e.actual);
   const label=x.hold?'запас, с':x.rir==='контроль'?'контроль':'технічний RIR';
